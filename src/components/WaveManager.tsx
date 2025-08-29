@@ -15,7 +15,8 @@ export function WaveManager() {
     nextWave,
     nextLevel,
     isGameOver,
-    isPaused
+    isPaused,
+    levelLoadingState
   } = useGameStore();
 
   const waveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -24,7 +25,7 @@ export function WaveManager() {
   useEffect(() => {
     const levelConfig = getLevelConfig(currentLevel);
     
-    if (currentWave < levelConfig.waves.length && enemies.length === 0 && !isGameOver && !isPaused) {
+    if (currentWave < levelConfig.waves.length && enemies.length === 0 && !isGameOver && !isPaused && levelLoadingState === 'complete') {
       const wave = levelConfig.waves[currentWave];
       
       if (waveTimeoutRef.current) {
@@ -34,7 +35,7 @@ export function WaveManager() {
       waveTimeoutRef.current = setTimeout(() => {
         spawnWave(wave);
       }, wave.delay);
-    } else if (currentWave >= levelConfig.waves.length && enemies.length === 0 && !isGameOver) {
+    } else if (currentWave >= levelConfig.waves.length && enemies.length === 0 && !isGameOver && levelLoadingState === 'complete') {
       nextLevel();
     }
 
@@ -44,7 +45,7 @@ export function WaveManager() {
       }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentWave, enemies.length, currentLevel, isGameOver, isPaused]);
+  }, [currentWave, enemies.length, currentLevel, isGameOver, isPaused, levelLoadingState]);
 
   const spawnWave = (wave: { enemies: { type: 'basic' | 'fast' | 'tank'; count: number }[]; delay: number }) => {
     wave.enemies.forEach(enemyGroup => {

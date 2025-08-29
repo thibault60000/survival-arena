@@ -24,7 +24,8 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     grid, 
     addProjectile,
     isGameOver,
-    isPaused
+    isPaused,
+    levelLoadingState
   } = useGameStore();
   
   const [keys, setKeys] = useState({
@@ -38,7 +39,8 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
   const [aimDirection, setAimDirection] = useState(new Vector3(1, 0, 0));
   
   const spawnAnimation = useSpring({
-    scale: 1,
+    scale: isGameOver ? 0 : 1, // Disparaît au game over
+    opacity: isGameOver ? 0 : 1, // Devient invisible au game over
     positionY: 0,
     rotation: 0,
     config: { tension: 120, friction: 14 }
@@ -66,7 +68,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     };
 
     const handleClick = () => {
-      if (isGameOver || isPaused) return;
+      if (isGameOver || isPaused) return; // Enlever le check levelLoadingState pour le débogage
       
       const projectileId = `projectile-${Date.now()}-${Math.random()}`;
       const velocity = aimDirection.clone().multiplyScalar(20);
@@ -92,10 +94,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
     };
-  }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused]);
+  }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState]);
 
   useFrame((state, delta) => {
-    if (isGameOver || isPaused || !rigidBodyRef.current) return;
+    if (isGameOver || isPaused || !rigidBodyRef.current) return; // Enlever le check levelLoadingState pour le débogage
 
     // Get current position from rigid body for smooth movement
     const currentTranslation = rigidBodyRef.current.translation();
@@ -183,7 +185,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
             args={[PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT, 8]}
             position={[0, PLAYER_HEIGHT / 2, 0]}
           >
-            <meshStandardMaterial color="#00ff00" />
+            <animated.meshStandardMaterial color="#00ff00" transparent opacity={spawnAnimation.opacity} />
           </Cylinder>
           
           <Box
@@ -191,11 +193,11 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
             position={[PLAYER_RADIUS + 0.1, PLAYER_HEIGHT / 2, 0]}
             rotation={[0, Math.atan2(aimDirection.x, aimDirection.z), 0]}
           >
-            <meshStandardMaterial color="#444444" />
+            <animated.meshStandardMaterial color="#444444" transparent opacity={spawnAnimation.opacity} />
           </Box>
 
-          {/* Player Health Bar */}
-          {(
+          {/* Player Health Bar - Hidden when game over */}
+          {!isGameOver && (
             <Html
               position={[0, 1.8, 0]}
               center

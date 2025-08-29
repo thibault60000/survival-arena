@@ -151,18 +151,6 @@
   font-size: 0.7rem;
 }
 
-/* Game Over Screen */
-.game-over-screen {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(10, 10, 10, 0.95);
-  backdrop-filter: blur(10px);
-  pointer-events: all;
-}
-
 .game-over-card {
   background: #ffffff;
   border: 6px solid #0a0a0a;
@@ -171,8 +159,9 @@
   box-shadow: 
     10px 10px 0 #ff0066,
     20px 20px 0 #0a0a0a;
-  max-width: 500px;
-  width: 90%;
+  width: fit-content;
+  max-width: 90%;
+  margin: auto;
   animation: slide-in 0.3s ease-out;
 }
 

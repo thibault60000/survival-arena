@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Cylinder, Html } from '@react-three/drei';
 import { Mesh } from 'three';
+import { useSpring, animated } from '@react-spring/three';
 import { RigidBody, RapierRigidBody } from '@react-three/rapier';
 import useGameStore, { Enemy as EnemyType } from '../store/gameStore';
 import { EnemyAI, AIConfig } from '../utils/enemyAI';
@@ -82,6 +83,13 @@ export function Enemy({ enemy }: EnemyProps) {
 
   const healthPercentage = (enemy.health / enemy.maxHealth) * 100;
 
+  // Animation de disparition au game over
+  const disappearAnimation = useSpring({
+    scale: isGameOver ? 0 : 1,
+    opacity: isGameOver ? 0 : 1,
+    config: { tension: 200, friction: 20 }
+  });
+
   return (
     <RigidBody
       ref={rigidBodyRef}
@@ -89,24 +97,26 @@ export function Enemy({ enemy }: EnemyProps) {
       position={[enemy.position.x, enemy.position.y, enemy.position.z]}
       lockRotations
     >
-      <group>
+      <animated.group scale={disappearAnimation.scale}>
         <Cylinder
           ref={meshRef}
           args={[0.3, 0.3, 1, 8]}
           position={[0, 0.5, 0]}
         >
-          <meshStandardMaterial color={enemy.color} />
+          <animated.meshStandardMaterial color={enemy.color} transparent opacity={disappearAnimation.opacity} />
         </Cylinder>
 
-        <Html
-          position={[0, 1.5, 0]}
-          center
-          distanceFactor={10}
-          style={{
-            pointerEvents: 'none',
-            userSelect: 'none'
-          }}
-        >
+        {/* Enemy Health Bar - Hidden when game over */}
+        {!isGameOver && (
+          <Html
+            position={[0, 1.5, 0]}
+            center
+            distanceFactor={10}
+            style={{
+              pointerEvents: 'none',
+              userSelect: 'none'
+            }}
+          >
           <div
             style={{
               width: '50px',
@@ -126,7 +136,8 @@ export function Enemy({ enemy }: EnemyProps) {
             />
           </div>
         </Html>
-      </group>
+        )}
+      </animated.group>
     </RigidBody>
   );
 }

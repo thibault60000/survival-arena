@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Html } from '@react-three/drei';
-import { Vector3 } from 'three';
+import { useSpring, animated } from '@react-spring/web';
 import useGameStore from '../store/gameStore';
-import { getLevelConfig } from '../utils/levelConfig';
 import '../styles/GameUI.css';
 
 export function UI() {
@@ -15,8 +14,9 @@ export function UI() {
     isGameOver,
     isPaused,
     enemies,
-    resetGame,
-    setPaused
+    setPaused,
+    showUI,
+    levelLoadingState
   } = useGameStore();
 
   const [showWaveAnnouncement, setShowWaveAnnouncement] = useState(false);
@@ -24,6 +24,21 @@ export function UI() {
   const [showControls, setShowControls] = useState(true);
 
   const healthPercentage = (playerHealth / playerMaxHealth) * 100;
+
+  // Animation for UI elements - show when obstacles start appearing
+  const shouldShowUI = showUI && (levelLoadingState === 'obstacles-appearing' || levelLoadingState === 'complete');
+  
+  const statsAnimation = useSpring({
+    opacity: shouldShowUI ? 1 : 0,
+    transform: shouldShowUI ? 'translateY(0px)' : 'translateY(-20px)',
+    config: { tension: 120, friction: 30 }
+  });
+
+  const controlsAnimation = useSpring({
+    opacity: shouldShowUI ? 1 : 0,
+    transform: shouldShowUI ? 'translateX(0px)' : 'translateX(20px)',
+    config: { tension: 120, friction: 30, delay: 300 }
+  });
 
   useEffect(() => {
     if (currentWave > lastWave) {
@@ -33,6 +48,9 @@ export function UI() {
     }
   }, [currentWave, lastWave]);
 
+  // Debug log
+  console.log('UI Debug:', { isGameOver, showUI });
+
   // In-game HUD (hidden when game is over)
   if (!isGameOver) {
     return (
@@ -40,7 +58,7 @@ export function UI() {
         <Html fullscreen>
           <div className="game-hud">
             {/* Stats Panel */}
-            <div className="stats-panel">
+            <animated.div className="stats-panel" style={statsAnimation}>
               <div className="stats-grid">
                 <div className="stat-item">
                   <span className="stat-label">Level</span>
@@ -70,11 +88,11 @@ export function UI() {
                   </div>
                 </div>
               </div>
-            </div>
+            </animated.div>
 
             {/* Controls Hint - Can be toggled */}
             {showControls && (
-              <div className="controls-hint">
+              <animated.div className="controls-hint" style={controlsAnimation}>
               <div className="controls-hint-item">
                 <span className="control-key-hint">ZQSD</span>
                 <span>Move</span>
@@ -86,10 +104,6 @@ export function UI() {
               <div className="controls-hint-item">
                 <span className="control-key-hint">CLICK</span>
                 <span>Shoot</span>
-              </div>
-              <div className="controls-hint-item">
-                <span className="control-key-hint">P</span>
-                <span>Pause</span>
               </div>
               <div 
                 className="controls-hint-item"
@@ -103,12 +117,12 @@ export function UI() {
               >
                 <span style={{ fontSize: '0.6rem', opacity: 0.7 }}>Click to hide controls</span>
               </div>
-            </div>
+            </animated.div>
           )}
 
           {/* Show controls button when hidden */}
           {!showControls && (
-            <div 
+            <animated.div 
               style={{
                 position: 'absolute',
                 bottom: '20px',
@@ -120,12 +134,13 @@ export function UI() {
                 fontSize: '0.7rem',
                 color: '#00ff88',
                 fontFamily: 'Space Grotesk, monospace',
-                fontWeight: 700
+                fontWeight: 700,
+                ...controlsAnimation
               }}
               onClick={() => setShowControls(true)}
             >
               SHOW CONTROLS
-            </div>
+            </animated.div>
           )}
 
             {/* Pause Menu */}
@@ -179,172 +194,6 @@ export function UI() {
     );
   }
 
-  // Game Over Screen (separate from in-game HUD)
-  return (
-    <>
-      <Html fullscreen>
-        <div 
-          style={{
-            position: 'fixed',
-            inset: 0,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: 'rgba(10, 10, 10, 0.98)',
-            backdropFilter: 'blur(10px)',
-            pointerEvents: 'all',
-            zIndex: 1000,
-            fontFamily: 'Space Grotesk, monospace'
-          }}
-        >
-          <div 
-            style={{
-              background: '#ffffff',
-              border: '6px solid #0a0a0a',
-              padding: '3rem',
-              textAlign: 'center',
-              boxShadow: '10px 10px 0 #ff0066, 20px 20px 0 #0a0a0a',
-              maxWidth: '500px',
-              width: '90%',
-              animation: 'slide-in 0.3s ease-out'
-            }}
-          >
-            <h1 
-              style={{
-                fontSize: '3rem',
-                fontWeight: 700,
-                color: '#ff0066',
-                margin: '0 0 2rem 0',
-                textShadow: '3px 3px 0 #0a0a0a',
-                letterSpacing: '-0.05em'
-              }}
-            >
-              GAME OVER
-            </h1>
-            
-            <div 
-              style={{
-                background: '#f0f0f0',
-                border: '3px solid #0a0a0a',
-                padding: '1.5rem',
-                marginBottom: '2rem'
-              }}
-            >
-              <div 
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '0.5rem 0',
-                  borderBottom: '1px dashed #0a0a0a'
-                }}
-              >
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#666',
-                    textTransform: 'uppercase',
-                    fontSize: '0.875rem'
-                  }}
-                >
-                  Final Score
-                </span>
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#0a0a0a',
-                    fontSize: '1.25rem'
-                  }}
-                >
-                  {score}
-                </span>
-              </div>
-              <div 
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '0.5rem 0',
-                  borderBottom: '1px dashed #0a0a0a'
-                }}
-              >
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#666',
-                    textTransform: 'uppercase',
-                    fontSize: '0.875rem'
-                  }}
-                >
-                  Level Reached
-                </span>
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#0a0a0a',
-                    fontSize: '1.25rem'
-                  }}
-                >
-                  {currentLevel}
-                </span>
-              </div>
-              <div 
-                style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  padding: '0.5rem 0'
-                }}
-              >
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#666',
-                    textTransform: 'uppercase',
-                    fontSize: '0.875rem'
-                  }}
-                >
-                  Enemies Defeated
-                </span>
-                <span 
-                  style={{
-                    fontWeight: 700,
-                    color: '#0a0a0a',
-                    fontSize: '1.25rem'
-                  }}
-                >
-                  {Math.floor(score / 10)}
-                </span>
-              </div>
-            </div>
-            
-            <button
-              style={{
-                background: '#00ff88',
-                border: '4px solid #0a0a0a',
-                padding: '1rem 2rem',
-                fontSize: '1.5rem',
-                fontWeight: 700,
-                letterSpacing: '0.05em',
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-                fontFamily: 'Space Grotesk, monospace'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translate(-4px, -4px)';
-                e.currentTarget.style.boxShadow = '4px 4px 0 #ffff00, 8px 8px 0 #0a0a0a';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translate(0, 0)';
-                e.currentTarget.style.boxShadow = 'none';
-              }}
-              onClick={() => {
-                // Reload the page to return to main menu
-                window.location.reload();
-              }}
-            >
-              BACK TO MENU
-            </button>
-          </div>
-        </div>
-      </Html>
-    </>
-  );
+  // Game Over Screen is now handled outside the canvas
+  return null;
 }

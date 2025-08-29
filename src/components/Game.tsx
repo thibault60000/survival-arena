@@ -8,6 +8,7 @@ import { Player } from './Player';
 import { WaveManager } from './WaveManager';
 import { SmoothCamera } from './SmoothCamera';
 import { UI } from './UI';
+import { GameOverScreen } from './GameOverScreen';
 import { Projectile } from './Projectile';
 import { DebrisManager } from './DebrisManager';
 import { getLevelConfig } from '../utils/levelConfig';
@@ -77,6 +78,9 @@ export function Game() {
         
         <UI />
       </Canvas>
+      
+      {/* Game Over Screen - Outside of Canvas for better control */}
+      {isGameOver && <GameOverScreen />}
     </div>
   );
 }

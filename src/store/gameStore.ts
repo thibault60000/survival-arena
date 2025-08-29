@@ -55,6 +55,12 @@ export interface GameState {
   currentWave: number;
   score: number;
   
+  // Animation states
+  levelLoadingState: 'loading' | 'tiles-appearing' | 'obstacles-appearing' | 'ui-appearing' | 'complete';
+  visibleTiles: Set<string>;
+  visibleObstacles: Set<string>;
+  showUI: boolean;
+  
   setPlayerPosition: (position: Vector3) => void;
   damagePlayer: (damage: number) => void;
   addEnemy: (enemy: Enemy) => void;
@@ -74,6 +80,13 @@ export interface GameState {
   setPaused: (paused: boolean) => void;
   setGrid: (grid: boolean[][]) => void;
   setObstacles: (obstacles: { x: number; z: number; height: number }[]) => void;
+  
+  // Animation methods
+  setLevelLoadingState: (state: GameState['levelLoadingState']) => void;
+  addVisibleTile: (tileKey: string) => void;
+  addVisibleObstacle: (obstacleKey: string) => void;
+  setShowUI: (show: boolean) => void;
+  startLevelAnimation: () => void;
 }
 
 const useGameStore = create<GameState>((set, get) => ({
@@ -90,6 +103,12 @@ const useGameStore = create<GameState>((set, get) => ({
   isPaused: false,
   currentWave: 0,
   score: 0,
+  
+  // Animation states
+  levelLoadingState: 'loading',
+  visibleTiles: new Set<string>(),
+  visibleObstacles: new Set<string>(),
+  showUI: false,
 
   setPlayerPosition: (position) => set({ playerPosition: position }),
   
@@ -193,7 +212,11 @@ const useGameStore = create<GameState>((set, get) => ({
     grid: Array(config.gridHeight).fill(null).map(() => Array(config.gridWidth).fill(true)),
     obstacles: [],
     currentWave: 0,
-    enemies: []
+    enemies: [],
+    levelLoadingState: 'loading', // Reactivate animation
+    visibleTiles: new Set(),
+    visibleObstacles: new Set(),
+    showUI: false // Hide UI until animation complete
   }),
   
   nextWave: () => set((state) => ({
@@ -206,7 +229,11 @@ const useGameStore = create<GameState>((set, get) => ({
     enemies: [],
     projectiles: [],
     debris: [],
-    playerHealth: state.playerMaxHealth
+    playerHealth: state.playerMaxHealth,
+    levelLoadingState: 'loading',
+    visibleTiles: new Set(),
+    visibleObstacles: new Set(),
+    showUI: false
   })),
   
   resetGame: () => set({
@@ -222,14 +249,133 @@ const useGameStore = create<GameState>((set, get) => ({
     isGameOver: false,
     isPaused: false,
     currentWave: 0,
-    score: 0
+    score: 0,
+    levelLoadingState: 'loading',
+    visibleTiles: new Set(),
+    visibleObstacles: new Set(),
+    showUI: false
   }),
   
   setPaused: (paused) => set({ isPaused: paused }),
   
   setGrid: (grid) => set({ grid }),
   
-  setObstacles: (obstacles) => set({ obstacles })
+  setObstacles: (obstacles) => set({ obstacles }),
+  
+  // Animation methods
+  setLevelLoadingState: (state) => set({ levelLoadingState: state }),
+  
+  addVisibleTile: (tileKey) => set((state) => {
+    const newSet = new Set(state.visibleTiles);
+    newSet.add(tileKey);
+    return { visibleTiles: newSet };
+  }),
+  
+  addVisibleObstacle: (obstacleKey) => set((state) => {
+    const newSet = new Set(state.visibleObstacles);
+    newSet.add(obstacleKey);
+    return { visibleObstacles: newSet };
+  }),
+  
+  setShowUI: (show) => set({ showUI: show }),
+  
+  startLevelAnimation: () => {
+    const { grid, obstacles } = get();
+    console.log('🎯 Animation start:', { gridRows: grid.length, gridCols: grid[0]?.length, obstacles: obstacles.length });
+    
+    // Quick fallback pour le débogage - montrer tout de suite
+    if (grid.length === 0) {
+      console.log('❌ Grid is empty, retrying...');
+      setTimeout(() => get().startLevelAnimation(), 100);
+      return;
+    }
+    
+    // Initialize all obstacles as "present" but with 0 height
+    const allObstacles = new Set(obstacles.map(obs => `${obs.x}-${obs.z}`));
+    
+    set({ 
+      levelLoadingState: 'tiles-appearing',
+      visibleTiles: new Set(),
+      visibleObstacles: allObstacles, // All obstacles present from start but height 0
+      showUI: false
+    });
+    
+    // Animation plus performante avec requestAnimationFrame
+    let startTime = performance.now();
+    let lastTileTime = 0;
+    let lastObstacleTime = 0;
+    let tileIndex = 0;
+    let obstacleIndex = 0;
+    
+    const totalTiles = grid.length * (grid[0]?.length || 0);
+    const TILE_DELAY = 2; // 2ms entre chaque tuile = animation ultra rapide
+    const OBSTACLE_DELAY = 60; // 60ms entre chaque obstacle
+    
+    const animate = (currentTime: number) => {
+      const state = get();
+      
+      // Phase 1: Apparition des tuiles ligne par ligne (haut-gauche vers bas-droite)
+      if (state.levelLoadingState === 'tiles-appearing') {
+        if (currentTime - lastTileTime > TILE_DELAY && tileIndex < totalTiles) {
+          const newTiles = new Set(state.visibleTiles);
+          const gridWidth = grid[0]?.length || 1;
+          
+          // Add multiple tiles per frame for ultra-fast animation
+          const tilesToAdd = Math.min(4, totalTiles - tileIndex); // 4 tuiles par frame
+          for (let i = 0; i < tilesToAdd; i++) {
+            const row = Math.floor(tileIndex / gridWidth);
+            const col = tileIndex % gridWidth;
+            const tileKey = `${col}-${row}`;
+            newTiles.add(tileKey);
+            tileIndex++;
+          }
+          
+          console.log(`🟦 Added ${tilesToAdd} tiles (${tileIndex}/${totalTiles})`);
+          set({ visibleTiles: newTiles });
+          lastTileTime = currentTime;
+        }
+        
+        if (tileIndex >= totalTiles) {
+          console.log('✅ All tiles visible, starting obstacles animation');
+          set({ levelLoadingState: 'obstacles-appearing' });
+          startTime = currentTime; // Reset timer for obstacles
+        }
+      }
+      
+      // Phase 2: Croissance des obstacles un par un
+      else if (state.levelLoadingState === 'obstacles-appearing') {
+        if (currentTime - lastObstacleTime > OBSTACLE_DELAY && obstacleIndex < obstacles.length) {
+          // Create a new set with only obstacles that should grow so far
+          const growingObstacles = new Set<string>();
+          for (let i = 0; i <= obstacleIndex; i++) {
+            const obstacle = obstacles[i];
+            growingObstacles.add(`${obstacle.x}-${obstacle.z}`);
+          }
+          
+          set({ visibleObstacles: growingObstacles });
+          
+          console.log(`🟫 Growing obstacle ${obstacleIndex + 1}/${obstacles.length}`);
+          obstacleIndex++;
+          lastObstacleTime = currentTime;
+        }
+        
+        if (obstacleIndex >= obstacles.length) {
+          console.log('✅ All obstacles grown, level complete');
+          set({ 
+            levelLoadingState: 'complete',
+            showUI: true
+          });
+          return; // Animation terminée
+        }
+      }
+      
+      if (state.levelLoadingState !== 'complete') {
+        requestAnimationFrame(animate);
+      }
+    };
+    
+    requestAnimationFrame(animate);
+  }
 }));
 
 export default useGameStore;

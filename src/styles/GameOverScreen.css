@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap');
+
+/* Game Over Screen - Outside Canvas */
+.game-over-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(10, 10, 10, 0.95);
+  backdrop-filter: blur(10px);
+  z-index: 9999;
+  font-family: 'Space Grotesk', monospace;
+  padding: 1rem;
+}
+
+.game-over-card {
+  background: #ffffff;
+  border: 6px solid #0a0a0a;
+  padding: 3rem;
+  text-align: center;
+  box-shadow: 
+    10px 10px 0 #ff0066,
+    20px 20px 0 #0a0a0a;
+  min-width: 450px;
+  max-width: 600px;
+  width: 90%;
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+@keyframes slide-in {
+  from {
+    transform: translateY(-50px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.game-over-title {
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 700;
+  color: #ff0066;
+  margin: 0 0 2.5rem 0;
+  text-shadow: 3px 3px 0 #0a0a0a;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.final-stats {
+  background: #f8f8f8;
+  border: 3px solid #0a0a0a;
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+  border-radius: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.final-stat {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px dashed #ccc;
+  align-items: center;
+  min-height: 3rem;
+}
+
+.final-stat:last-child {
+  border-bottom: none;
+}
+
+.final-stat-label {
+  font-weight: 700;
+  color: #666;
+  text-transform: uppercase;
+  font-size: 0.875rem;
+}
+
+.final-stat-value {
+  font-weight: 700;
+  color: #0a0a0a;
+  font-size: 1.25rem;
+}
+
+.restart-button {
+  background: #00ff88;
+  border: 4px solid #0a0a0a;
+  padding: 1.25rem 3rem;
+  font-size: clamp(1.25rem, 2.5vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: 'Space Grotesk', monospace;
+  border-radius: 4px;
+  min-width: 200px;
+  text-transform: uppercase;
+}
+
+.restart-button:hover {
+  transform: translate(-4px, -4px);
+  box-shadow: 
+    4px 4px 0 #ffff00,
+    8px 8px 0 #0a0a0a;
+}
+
+.restart-button:active {
+  transform: translate(0, 0);
+  box-shadow: none;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .game-over-card {
+    min-width: 320px;
+    padding: 2rem 1.5rem;
+  }
+  
+  .final-stats {
+    padding: 1rem;
+  }
+  
+  .restart-button {
+    padding: 1rem 2rem;
+    min-width: 150px;
+  }
+}
