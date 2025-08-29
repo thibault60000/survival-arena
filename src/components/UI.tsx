@@ -20,7 +20,7 @@ export function UI() {
   } = useGameStore();
 
   const [showWaveAnnouncement, setShowWaveAnnouncement] = useState(false);
-  const [lastWave, setLastWave] = useState(currentWave);
+  const [lastWave, setLastWave] = useState(-1); // Start at -1 so wave 0 triggers announcement
   const [showControls, setShowControls] = useState(true);
 
   const healthPercentage = (playerHealth / playerMaxHealth) * 100;
@@ -41,12 +41,12 @@ export function UI() {
   });
 
   useEffect(() => {
-    if (currentWave > lastWave) {
+    if (currentWave > lastWave && levelLoadingState === 'complete') {
       setShowWaveAnnouncement(true);
       setTimeout(() => setShowWaveAnnouncement(false), 2000);
       setLastWave(currentWave);
     }
-  }, [currentWave, lastWave]);
+  }, [currentWave, lastWave, levelLoadingState]);
 
   // Debug log
   console.log('UI Debug:', { isGameOver, showUI });

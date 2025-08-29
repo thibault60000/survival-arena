@@ -22,21 +22,51 @@ export function WaveManager() {
   const waveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const previousEnemyHealthRef = useRef<Map<string, number>>(new Map());
 
+  // State to track if current wave has been spawned and if enemies have been spawned
+  const waveSpawnedRef = useRef<boolean>(false);
+  const hasEnemiesRef = useRef<boolean>(false);
+
   useEffect(() => {
     const levelConfig = getLevelConfig(currentLevel);
     
+    // Track if we currently have enemies
+    if (enemies.length > 0) {
+      hasEnemiesRef.current = true;
+    }
+    
+    // Check if we need to spawn a new wave
     if (currentWave < levelConfig.waves.length && enemies.length === 0 && !isGameOver && !isPaused && levelLoadingState === 'complete') {
-      const wave = levelConfig.waves[currentWave];
-      
-      if (waveTimeoutRef.current) {
-        clearTimeout(waveTimeoutRef.current);
+      // If we had enemies and now they're gone, it means wave was cleared
+      if (hasEnemiesRef.current && waveSpawnedRef.current) {
+        // Wave was cleared, advance to next wave
+        if (currentWave < levelConfig.waves.length - 1) {
+          setTimeout(() => {
+            nextWave();
+            waveSpawnedRef.current = false;
+            hasEnemiesRef.current = false;
+          }, 1500);
+        } else {
+          // All waves completed - advance to next level
+          setTimeout(() => {
+            nextLevel();
+            waveSpawnedRef.current = false;
+            hasEnemiesRef.current = false;
+          }, 1500);
+        }
       }
+      // Otherwise spawn the current wave if not already spawned
+      else if (!waveSpawnedRef.current) {
+        const wave = levelConfig.waves[currentWave];
+        
+        if (waveTimeoutRef.current) {
+          clearTimeout(waveTimeoutRef.current);
+        }
 
-      waveTimeoutRef.current = setTimeout(() => {
-        spawnWave(wave);
-      }, wave.delay);
-    } else if (currentWave >= levelConfig.waves.length && enemies.length === 0 && !isGameOver && levelLoadingState === 'complete') {
-      nextLevel();
+        waveTimeoutRef.current = setTimeout(() => {
+          spawnWave(wave);
+          waveSpawnedRef.current = true;
+        }, wave.delay);
+      }
     }
 
     return () => {
@@ -46,6 +76,12 @@ export function WaveManager() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentWave, enemies.length, currentLevel, isGameOver, isPaused, levelLoadingState]);
+
+  // Reset wave spawned flag when starting a new level
+  useEffect(() => {
+    waveSpawnedRef.current = false;
+    hasEnemiesRef.current = false;
+  }, [currentLevel]);
 
   const spawnWave = (wave: { enemies: { type: 'basic' | 'fast' | 'tank'; count: number }[]; delay: number }) => {
     wave.enemies.forEach(enemyGroup => {
@@ -72,9 +108,7 @@ export function WaveManager() {
       }
     });
 
-    setTimeout(() => {
-      nextWave();
-    }, wave.enemies.reduce((acc, group) => acc + group.count, 0) * 200 + 1000);
+    // Ne plus appeler nextWave() ici - on attend que tous les ennemis soient morts
   };
 
   const findSpawnPosition = (): { x: number; z: number } | null => {
