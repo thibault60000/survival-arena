@@ -1,0 +1,82 @@
+import React, { useEffect, useRef } from 'react';
+import { Canvas } from '@react-three/fiber';
+import { Physics, RapierRigidBody } from '@react-three/rapier';
+import { Vector3 } from 'three';
+import useGameStore from '../store/gameStore';
+import { Terrain } from './Terrain';
+import { Player } from './Player';
+import { WaveManager } from './WaveManager';
+import { SmoothCamera } from './SmoothCamera';
+import { UI } from './UI';
+import { Projectile } from './Projectile';
+import { DebrisManager } from './DebrisManager';
+import { getLevelConfig } from '../utils/levelConfig';
+
+export function Game() {
+  const playerRef = useRef<RapierRigidBody>(null);
+  const { 
+    projectiles, 
+    currentLevel, 
+    initLevel, 
+    setPaused,
+    isPaused,
+    isGameOver,
+    setPlayerPosition
+  } = useGameStore();
+
+  useEffect(() => {
+    const levelConfig = getLevelConfig(currentLevel);
+    initLevel(levelConfig);
+    
+    const centerX = Math.floor(levelConfig.gridWidth / 2);
+    const centerZ = Math.floor(levelConfig.gridHeight / 2);
+    setPlayerPosition(new Vector3(centerX, 0.5, centerZ));
+  }, [currentLevel, initLevel, setPlayerPosition]);
+
+  useEffect(() => {
+    const handleKeyPress = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'p' && !isGameOver) {
+        setPaused(!isPaused);
+      }
+    };
+
+    window.addEventListener('keypress', handleKeyPress);
+    return () => window.removeEventListener('keypress', handleKeyPress);
+  }, [isPaused, isGameOver, setPaused]);
+
+  return (
+    <div style={{ width: '100vw', height: '100vh', backgroundColor: '#000' }}>
+      <Canvas shadows>
+        <SmoothCamera target={playerRef} />
+        
+        <ambientLight intensity={0.6} />
+        <directionalLight
+          position={[10, 30, 10]}
+          intensity={1.2}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-50}
+          shadow-camera-right={50}
+          shadow-camera-top={50}
+          shadow-camera-bottom={-50}
+        />
+        <pointLight position={[0, 10, 0]} intensity={0.3} />
+        
+        <fog attach="fog" args={['#000033', 50, 100]} />
+        
+        <Physics gravity={[0, -9.81, 0]} paused={isPaused || isGameOver}>
+          <Terrain />
+          <Player playerRef={playerRef} />
+          <WaveManager />
+          <DebrisManager />
+          
+          {projectiles.map(projectile => (
+            <Projectile key={projectile.id} projectile={projectile} />
+          ))}
+        </Physics>
+        
+        <UI />
+      </Canvas>
+    </div>
+  );
+}
