@@ -62,7 +62,7 @@ export function Enemy({ enemy }: EnemyProps) {
     if (isPaused || isGameOver || !rigidBodyRef.current) return;
 
     const config = AI_CONFIGS[enemy.type];
-    const { movement, shouldAttack } = ai.simpleChase(
+    const { movement, shouldAttack } = ai.calculateMovement(
       enemy.position,
       playerPosition,
       config,

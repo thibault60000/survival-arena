@@ -10,6 +10,37 @@ const PLAYER_SPEED = 5;
 const PLAYER_RADIUS = 0.3;
 const PLAYER_HEIGHT = 1;
 
+function checkPlayerCollision(position: Vector3, grid: boolean[][], radius: number): boolean {
+  // Vérifier les 4 coins autour de la position avec le rayon de collision
+  const offsets = [
+    { x: radius, z: radius },
+    { x: -radius, z: radius },
+    { x: radius, z: -radius },
+    { x: -radius, z: -radius },
+    { x: 0, z: 0 } // Centre
+  ];
+  
+  for (const offset of offsets) {
+    const testX = position.x + offset.x;
+    const testZ = position.z + offset.z;
+    
+    const gridX = Math.round(testX);
+    const gridZ = Math.round(testZ);
+    
+    if (
+      gridX < 0 || 
+      gridX >= grid[0]?.length ||
+      gridZ < 0 || 
+      gridZ >= grid.length ||
+      !grid[gridZ] ||
+      !grid[gridZ][gridX]
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidBody | null> }) {
   const localRigidBodyRef = useRef<RapierRigidBody>(null);
   const rigidBodyRef = playerRef || localRigidBodyRef;
@@ -115,17 +146,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       const newPosition = currentPosition.clone().add(movement);
       newPosition.y = 0.5; // Keep player at fixed height
       
-      const gridX = Math.floor(newPosition.x + 0.5);
-      const gridZ = Math.floor(newPosition.z + 0.5);
+      // Vérifier les collisions avec le rayon du joueur
+      const canMove = checkPlayerCollision(newPosition, grid, PLAYER_RADIUS);
       
-      if (
-        grid[gridZ] && 
-        grid[gridZ][gridX] && 
-        gridX >= 0 && 
-        gridX < grid[0].length &&
-        gridZ >= 0 && 
-        gridZ < grid.length
-      ) {
+      if (canMove) {
         // Use velocity for smoother movement
         const velocity = movement.clone().multiplyScalar(1 / delta);
         rigidBodyRef.current.setLinvel({ x: velocity.x, y: 0, z: velocity.z }, true);

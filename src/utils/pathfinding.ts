@@ -61,7 +61,14 @@ export class PathFinding {
   }
 
   findPath(start: { x: number; z: number }, end: { x: number; z: number }): { x: number; z: number }[] | null {
-    if (!this.grid[start.z]?.[start.x] || !this.grid[end.z]?.[end.x]) {
+    // Vérifier que les positions sont dans les limites
+    if (start.z < 0 || start.z >= this.height || start.x < 0 || start.x >= this.width ||
+        end.z < 0 || end.z >= this.height || end.x < 0 || end.x >= this.width) {
+      return null;
+    }
+    
+    // Si la position de départ ou d'arrivée est un obstacle, retourner null
+    if (!this.grid[start.z][start.x] || !this.grid[end.z][end.x]) {
       return null;
     }
 
@@ -138,6 +145,33 @@ export class PathFinding {
     }
 
     return null;
+  }
+
+  findNearestAccessible(position: { x: number; z: number }): { x: number; z: number } | null {
+    // Si la position est déjà accessible, la retourner
+    if (position.z >= 0 && position.z < this.height && 
+        position.x >= 0 && position.x < this.width &&
+        this.grid[position.z][position.x]) {
+      return position;
+    }
+
+    // Chercher la cellule accessible la plus proche
+    let minDistance = Infinity;
+    let nearestCell: { x: number; z: number } | null = null;
+
+    for (let z = 0; z < this.height; z++) {
+      for (let x = 0; x < this.width; x++) {
+        if (this.grid[z][x]) {
+          const distance = Math.sqrt(Math.pow(x - position.x, 2) + Math.pow(z - position.z, 2));
+          if (distance < minDistance) {
+            minDistance = distance;
+            nearestCell = { x, z };
+          }
+        }
+      }
+    }
+
+    return nearestCell;
   }
 
   isAccessible(): boolean {
