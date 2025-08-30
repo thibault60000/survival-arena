@@ -9,7 +9,7 @@ import { playShootSound } from './AudioManager';
 
 const PLAYER_SPEED = 5;
 const PLAYER_RADIUS = 0.3;
-const PLAYER_HEIGHT = 1;
+const PLAYER_HEIGHT = 1.35;
 
 export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidBody | null> }) {
   const localRigidBodyRef = useRef<RapierRigidBody>(null);
@@ -200,7 +200,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       <RigidBody
         ref={rigidBodyRef}
         type="dynamic"
-        position={[playerPosition.x, playerPosition.y, playerPosition.z]}
+        position={[playerPosition.x, 0.675, playerPosition.z]}
         lockRotations
         linearDamping={5}
         angularDamping={5}

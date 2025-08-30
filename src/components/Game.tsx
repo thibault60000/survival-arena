@@ -13,6 +13,7 @@ import { GameOverScreen } from './GameOverScreen';
 import { Projectile } from './Projectile';
 import { DebrisManager } from './DebrisManager';
 import { NavMeshLevaDebug } from './NavMeshLevaDebug';
+import { TeleportEffect } from './TeleportEffect';
 import { getLevelConfig } from '../utils/levelConfig';
 
 export function Game() {
@@ -30,17 +31,16 @@ export function Game() {
     grid,
     obstacles,
     levelLoadingState,
-    debugMode
+    debugMode,
+    isTeleporting,
+    teleportFromPosition,
+    playerPosition
   } = useGameStore();
 
   useEffect(() => {
     const levelConfig = getLevelConfig(currentLevel);
     initLevel(levelConfig);
-    
-    const centerX = Math.floor(levelConfig.gridWidth / 2);
-    const centerZ = Math.floor(levelConfig.gridHeight / 2);
-    setPlayerPosition(new Vector3(centerX, 0.5, centerZ));
-  }, [currentLevel, initLevel, setPlayerPosition]);
+  }, [currentLevel, initLevel]);
 
   // Initialiser le NavMesh quand le terrain est prêt
   useEffect(() => {
@@ -97,6 +97,20 @@ export function Game() {
         
         {/* NavMesh Debug Visualization - Only in debug mode */}
         {debugMode && <NavMeshLevaDebug navMeshService={navMeshService} />}
+        
+        {/* Teleport Effect */}
+        {isTeleporting && teleportFromPosition && (
+          <TeleportEffect 
+            position={teleportFromPosition} 
+            isActive={isTeleporting}
+          />
+        )}
+        {isTeleporting && (
+          <TeleportEffect 
+            position={playerPosition} 
+            isActive={isTeleporting}
+          />
+        )}
         
         <UI />
       </Canvas>

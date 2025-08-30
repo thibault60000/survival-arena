@@ -32,23 +32,35 @@ export function getLevelConfig(level: number): LevelConfig {
 
 function generateWaves(level: number): { enemies: { type: 'basic' | 'fast' | 'tank'; count: number }[]; delay: number }[] {
   const waves = [];
-  const waveCount = Math.min(3 + Math.floor(level / 2), 10);
+  
+  // Progression plus douce du nombre de vagues
+  let waveCount;
+  if (level === 1) {
+    waveCount = 2; // Niveau 1 : seulement 2 vagues
+  } else if (level <= 3) {
+    waveCount = 2 + level - 1; // Niveaux 2-3 : 3-4 vagues
+  } else {
+    waveCount = Math.min(4 + Math.floor((level - 3) / 2), 8); // Max 8 vagues au lieu de 10
+  }
 
   for (let i = 0; i < waveCount; i++) {
     const enemyTypes: { type: 'basic' | 'fast' | 'tank'; count: number }[] = [];
     
-    const basicCount = 2 + level + i * 2;
+    // Réduction drastique du nombre d'ennemis
+    const basicCount = Math.max(1, 1 + Math.floor(level / 2) + i);
     enemyTypes.push({ type: 'basic', count: basicCount });
 
-    if (level >= 2) {
-      const fastCount = Math.floor((level - 1) + i);
+    // Enemies rapides apparaissent plus tard et en moins grand nombre
+    if (level >= 3) {
+      const fastCount = Math.floor((level - 2) / 2 + i / 2);
       if (fastCount > 0) {
         enemyTypes.push({ type: 'fast', count: fastCount });
       }
     }
 
-    if (level >= 4) {
-      const tankCount = Math.floor((level - 3) / 2 + i / 2);
+    // Tanks apparaissent encore plus tard et en très petit nombre
+    if (level >= 5) {
+      const tankCount = Math.floor((level - 4) / 3 + i / 3);
       if (tankCount > 0) {
         enemyTypes.push({ type: 'tank', count: tankCount });
       }
@@ -56,7 +68,7 @@ function generateWaves(level: number): { enemies: { type: 'basic' | 'fast' | 'ta
 
     waves.push({
       enemies: enemyTypes,
-      delay: i === 0 ? 500 : 2000
+      delay: i === 0 ? 500 : 2500 // Délai plus long entre les vagues
     });
   }
 

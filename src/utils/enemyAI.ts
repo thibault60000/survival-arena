@@ -16,7 +16,7 @@ export class EnemyAI {
   private navMeshPath: Vector3[] | null = null;
   private navMeshPathIndex: number = 0;
   private lastPathRequest: number = 0;
-  private pathRequestCooldown: number = 500; // ms
+  private pathRequestCooldown: number = 250; // ms - Plus réactif
 
   constructor() {
     // NavMesh will be enabled later
@@ -163,44 +163,70 @@ export class EnemyAI {
       };
     }
 
+    if (distance > config.detectionRange) {
+      return {
+        movement: new Vector3(0, 0, 0),
+        shouldAttack: false
+      };
+    }
+
     const direction = playerPosition.clone().sub(enemyPosition).normalize();
     let movement = direction.multiplyScalar(config.speed * deltaTime);
 
-    // Simple obstacle avoidance - if direct path is blocked, try alternative directions
+    // Enhanced obstacle avoidance with better path finding
     const testPosition = enemyPosition.clone().add(movement);
-    const isBlocked = obstacles.some(obstacle => {
-      const distance = Math.sqrt(
-        Math.pow(testPosition.x - obstacle.x, 2) + 
-        Math.pow(testPosition.z - obstacle.z, 2)
-      );
-      return distance < 0.8; // Same collision radius as in Enemy.tsx
-    });
+    const isBlocked = this.isPositionBlocked(testPosition, obstacles);
 
     if (isBlocked) {
-      // Try alternative directions (wall following behavior)
+      // Try more alternative directions with better logic
       const yAxis = new Vector3(0, 1, 0);
-      const alternatives = [
-        direction.clone().applyAxisAngle(yAxis, Math.PI / 3), // 60° left
-        direction.clone().applyAxisAngle(yAxis, -Math.PI / 3), // 60° right
-        direction.clone().applyAxisAngle(yAxis, Math.PI / 2), // 90° left
-        direction.clone().applyAxisAngle(yAxis, -Math.PI / 2), // 90° right
-      ];
+      const alternatives = [];
+      
+      // Create 8 directions around the enemy (every 45 degrees)
+      for (let i = 1; i <= 8; i++) {
+        const angle = (i * Math.PI) / 4; // 45°, 90°, 135°, 180°, 225°, 270°, 315°, 360°
+        alternatives.push(direction.clone().applyAxisAngle(yAxis, angle));
+        alternatives.push(direction.clone().applyAxisAngle(yAxis, -angle));
+      }
 
+      // Test alternatives in order of preference (closer to direct path first)
       for (const altDirection of alternatives) {
         const altMovement = altDirection.multiplyScalar(config.speed * deltaTime);
         const altTestPosition = enemyPosition.clone().add(altMovement);
         
-        const altBlocked = obstacles.some(obstacle => {
-          const distance = Math.sqrt(
-            Math.pow(altTestPosition.x - obstacle.x, 2) + 
-            Math.pow(altTestPosition.z - obstacle.z, 2)
-          );
-          return distance < 0.8;
-        });
-
-        if (!altBlocked) {
+        if (!this.isPositionBlocked(altTestPosition, obstacles)) {
           movement = altMovement;
           break;
+        }
+      }
+      
+      // If still blocked, try smaller movements (wall sliding)
+      if (this.isPositionBlocked(enemyPosition.clone().add(movement), obstacles)) {
+        const slideMovement = movement.multiplyScalar(0.5);
+        const slidePosition = enemyPosition.clone().add(slideMovement);
+        
+        if (!this.isPositionBlocked(slidePosition, obstacles)) {
+          movement = slideMovement;
+        } else {
+          // Last resort: try perpendicular movement (wall following)
+          const perpendicular = new Vector3(-direction.z, 0, direction.x).normalize();
+          const perpMovement = perpendicular.multiplyScalar(config.speed * deltaTime * 0.7);
+          const perpPosition = enemyPosition.clone().add(perpMovement);
+          
+          if (!this.isPositionBlocked(perpPosition, obstacles)) {
+            movement = perpMovement;
+          } else {
+            // Try the other perpendicular direction
+            const perpMovement2 = perpendicular.multiplyScalar(-config.speed * deltaTime * 0.7);
+            const perpPosition2 = enemyPosition.clone().add(perpMovement2);
+            
+            if (!this.isPositionBlocked(perpPosition2, obstacles)) {
+              movement = perpMovement2;
+            } else {
+              // Complete blockage, minimal movement
+              movement = movement.multiplyScalar(0.1);
+            }
+          }
         }
       }
     }
@@ -209,5 +235,15 @@ export class EnemyAI {
       movement,
       shouldAttack
     };
+  }
+  
+  private isPositionBlocked(position: Vector3, obstacles: Array<{x: number, z: number, height: number}>): boolean {
+    return obstacles.some(obstacle => {
+      const distance = Math.sqrt(
+        Math.pow(position.x - obstacle.x, 2) + 
+        Math.pow(position.z - obstacle.z, 2)
+      );
+      return distance < 0.9; // Slightly larger radius for better avoidance
+    });
   }
 }

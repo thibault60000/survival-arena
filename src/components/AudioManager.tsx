@@ -423,3 +423,49 @@ export const playGameOverSound = () => {
     return buffer;
   }, 0.8);
 };
+
+export const playTeleportSound = () => {
+  safePlaySound((audioContext) => {
+    const duration = 0.8; // Réduit de 1.2s à 0.8s
+    const sampleRate = audioContext.sampleRate;
+    const length = duration * sampleRate;
+    const buffer = audioContext.createBuffer(1, length, sampleRate);
+    const channelData = buffer.getChannelData(0);
+    
+    for (let i = 0; i < length; i++) {
+      const time = i / sampleRate;
+      
+      if (time < 0.3) { // Réduit de 0.6s à 0.3s
+        // First part: Charging/build-up sound - rising frequency
+        const envelope = Math.sin(time * Math.PI / 0.3); // Bell curve for first part
+        const frequency = 200 + time * 1200; // Plus rapide: 200Hz to 1400Hz
+        const wobble = Math.sin(time * 40 * Math.PI) * 30; // Wobble plus intense
+        
+        const charge = Math.sin(time * (frequency + wobble) * 2 * Math.PI) * envelope * 0.7;
+        
+        // Add some digital glitch noise
+        const glitch = (Math.random() - 0.5) * 0.3 * envelope;
+        
+        channelData[i] = (charge + glitch) * 0.8;
+      } else {
+        // Second part: Teleport "whoosh" - frequency sweep with reverb-like tail
+        const teleportTime = time - 0.3;
+        const envelope = Math.exp(-teleportTime * 6); // Decay plus rapide
+        
+        // Dramatic frequency sweep down
+        const frequency = 1400 - teleportTime * 1200; // Plus dramatique
+        const sweep = Math.sin(teleportTime * frequency * 2 * Math.PI) * envelope * 0.9;
+        
+        // Add harmonic for richness
+        const harmonic = Math.sin(teleportTime * (frequency * 1.5) * 2 * Math.PI) * envelope * 0.4;
+        
+        // Ethereal tail with chorus effect
+        const chorus = Math.sin(teleportTime * (frequency * 0.6) * 2 * Math.PI) * envelope * 0.5;
+        
+        channelData[i] = (sweep + harmonic + chorus);
+      }
+    }
+    
+    return buffer;
+  }, 0.8);
+};

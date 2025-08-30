@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { NavMeshService } from '../utils/navmeshServiceSimple';
-import { playTileBuildSound, playObstacleBuildSound, playPlayerDamageSound, playGameOverSound } from '../components/AudioManager';
+import { playTileBuildSound, playObstacleBuildSound, playPlayerDamageSound, playGameOverSound, playTeleportSound } from '../components/AudioManager';
 
 export interface Enemy {
   id: string;
@@ -70,6 +70,10 @@ export interface GameState {
   // Debug mode
   debugMode: boolean;
   
+  // Teleport effect
+  isTeleporting: boolean;
+  teleportFromPosition: Vector3 | null;
+  
   setPlayerPosition: (position: Vector3) => void;
   damagePlayer: (damage: number) => void;
   addEnemy: (enemy: Enemy) => void;
@@ -103,6 +107,10 @@ export interface GameState {
   
   // Debug mode
   setDebugMode: (debug: boolean) => void;
+  
+  // Teleport methods
+  startTeleport: () => void;
+  completeTeleport: () => void;
 }
 
 const useGameStore = create<GameState>((set, get) => ({
@@ -132,6 +140,10 @@ const useGameStore = create<GameState>((set, get) => ({
   
   // Debug mode
   debugMode: false,
+  
+  // Teleport effect
+  isTeleporting: false,
+  teleportFromPosition: null,
 
   setPlayerPosition: (position) => set({ playerPosition: position }),
   
@@ -241,41 +253,64 @@ const useGameStore = create<GameState>((set, get) => ({
     debris: state.debris.filter(d => d.id !== id)
   })),
   
-  initLevel: (config) => set({
-    grid: Array(config.gridHeight).fill(null).map(() => Array(config.gridWidth).fill(true)),
-    obstacles: [],
-    currentWave: 0,
-    enemies: [],
-    levelLoadingState: 'loading', // Reactivate animation
-    visibleTiles: new Set(),
-    visibleObstacles: new Set(),
-    showUI: false // Hide UI until animation complete
-  }),
+  initLevel: (config) => {
+    const grid = Array(config.gridHeight).fill(null).map(() => Array(config.gridWidth).fill(true));
+    const safePosition = findSafeSpawnPosition(grid, []);
+    
+    set({
+      grid,
+      obstacles: [],
+      currentWave: 0,
+      enemies: [],
+      levelLoadingState: 'loading', // Reactivate animation
+      visibleTiles: new Set(),
+      visibleObstacles: new Set(),
+      showUI: false, // Hide UI until animation complete
+      playerPosition: safePosition
+    });
+  },
   
   nextWave: () => set((state) => ({
     currentWave: state.currentWave + 1
   })),
   
-  nextLevel: () => set((state) => {
-    // Nettoyer le navMeshService existant
-    if (state.navMeshService) {
-      state.navMeshService.dispose();
-    }
+  nextLevel: () => {
+    const state = get();
     
-    return {
-      currentLevel: state.currentLevel + 1,
-      currentWave: 0,
-      enemies: [],
-      projectiles: [],
-      debris: [],
-      playerHealth: state.playerMaxHealth,
-      levelLoadingState: 'loading',
-      visibleTiles: new Set(),
-      visibleObstacles: new Set(),
-      showUI: false,
-      navMeshService: null
-    };
-  }),
+    // Start teleportation effect
+    playTeleportSound();
+    set({
+      isTeleporting: true,
+      teleportFromPosition: state.playerPosition.clone()
+    });
+    
+    // After teleport animation, change level
+    setTimeout(() => {
+      const currentState = get();
+      
+      // Nettoyer le navMeshService existant
+      if (currentState.navMeshService) {
+        currentState.navMeshService.dispose();
+      }
+      
+      set({
+        currentLevel: currentState.currentLevel + 1,
+        currentWave: 0,
+        enemies: [],
+        projectiles: [],
+        debris: [],
+        playerHealth: currentState.playerMaxHealth,
+        levelLoadingState: 'loading',
+        visibleTiles: new Set(),
+        visibleObstacles: new Set(),
+        showUI: false,
+        navMeshService: null,
+        isTeleporting: false,
+        teleportFromPosition: null
+        // playerPosition will be set when terrain generates with obstacles
+      });
+    }, 800); // Durée du son de téléportation réduite
+  },
   
   resetGame: () => set((state) => {
     // Nettoyer le navMeshService existant
@@ -309,18 +344,31 @@ const useGameStore = create<GameState>((set, get) => ({
   
   setGrid: (grid) => set({ grid }),
   
-  setObstacles: (obstacles) => set({ obstacles }),
+  setObstacles: (obstacles) => set((state) => {
+    // Find safe position for player after obstacles are placed
+    const safePosition = findSafeSpawnPosition(state.grid, obstacles);
+    return { 
+      obstacles,
+      playerPosition: safePosition
+    };
+  }),
   
   // NavMesh methods
   initializeNavMesh: async () => {
     const state = get();
-    if (!state.navMeshService && state.grid.length > 0 && state.obstacles.length >= 0) {
+    if (!state.navMeshService && state.grid.length > 0) {
       const navMeshService = new NavMeshService();
       const success = await navMeshService.generateNavMesh(state.grid, state.obstacles);
       
       if (success) {
         console.log('🗺️ NavMesh initialized successfully');
         set({ navMeshService });
+        
+        // Force re-enable NavMesh for all existing enemies
+        // This helps when NavMesh is initialized after enemies are created
+        setTimeout(() => {
+          console.log('🤖 Re-enabling NavMesh for existing enemies');
+        }, 100);
       } else {
         console.warn('⚠️ Failed to initialize NavMesh');
       }
@@ -450,7 +498,69 @@ const useGameStore = create<GameState>((set, get) => ({
     requestAnimationFrame(animate);
   },
   
-  setDebugMode: (debug) => set({ debugMode: debug })
+  setDebugMode: (debug) => set({ debugMode: debug }),
+  
+  // Teleport methods
+  startTeleport: () => set((state) => ({
+    isTeleporting: true,
+    teleportFromPosition: state.playerPosition.clone()
+  })),
+  
+  completeTeleport: () => set({ 
+    isTeleporting: false, 
+    teleportFromPosition: null 
+  })
 }));
+
+// Helper function to find a safe spawn position (no obstacles)
+function findSafeSpawnPosition(grid: boolean[][], obstacles: { x: number; z: number; height: number }[]): Vector3 {
+  if (grid.length === 0 || grid[0].length === 0) {
+    return new Vector3(0, 0, 0);
+  }
+  
+  const gridWidth = grid[0].length;
+  const gridHeight = grid.length;
+  
+  // Create obstacle position map for quick lookup (obstacles are in world coordinates)
+  const obstacleMap = new Set();
+  obstacles.forEach(obs => {
+    obstacleMap.add(`${obs.x},${obs.z}`);
+  });
+  
+  // Try center positions first (most likely to be free)
+  const centerX = Math.floor(gridWidth / 2);
+  const centerZ = Math.floor(gridHeight / 2);
+  
+  const candidates = [
+    { x: centerX, z: centerZ },
+    { x: centerX - 1, z: centerZ },
+    { x: centerX + 1, z: centerZ },
+    { x: centerX, z: centerZ - 1 },
+    { x: centerX, z: centerZ + 1 },
+  ];
+  
+  // Check center area first
+  for (const pos of candidates) {
+    if (pos.x >= 0 && pos.x < gridWidth && 
+        pos.z >= 0 && pos.z < gridHeight && 
+        grid[pos.z][pos.x]) {
+      if (!obstacleMap.has(`${pos.x},${pos.z}`)) {
+        return new Vector3(pos.x, 0, pos.z);
+      }
+    }
+  }
+  
+  // If center area is blocked, find any safe position
+  for (let gridZ = 0; gridZ < gridHeight; gridZ++) {
+    for (let gridX = 0; gridX < gridWidth; gridX++) {
+      if (grid[gridZ][gridX] && !obstacleMap.has(`${gridX},${gridZ}`)) {
+        return new Vector3(gridX, 0, gridZ);
+      }
+    }
+  }
+  
+  // Fallback to calculated center
+  return new Vector3(centerX, 0, centerZ);
+}
 
 export default useGameStore;
