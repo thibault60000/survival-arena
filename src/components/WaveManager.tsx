@@ -45,14 +45,14 @@ export function WaveManager() {
             nextWave();
             waveSpawnedRef.current = false;
             hasEnemiesRef.current = false;
-          }, 1500);
+          }, 800);
         } else {
           // All waves completed - advance to next level
           setTimeout(() => {
             nextLevel();
             waveSpawnedRef.current = false;
             hasEnemiesRef.current = false;
-          }, 1500);
+          }, 800);
         }
       }
       // Otherwise spawn the current wave if not already spawned
@@ -105,7 +105,7 @@ export function WaveManager() {
           
           setTimeout(() => {
             addEnemy(enemy);
-          }, i * 200);
+          }, i * 100);
         }
       }
     });

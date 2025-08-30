@@ -122,7 +122,8 @@ export class EnemyAI {
     enemyPosition: Vector3,
     playerPosition: Vector3,
     config: AIConfig,
-    deltaTime: number
+    deltaTime: number,
+    obstacles: Array<{x: number, z: number, height: number}> = []
   ): {
     movement: Vector3;
     shouldAttack: boolean;
@@ -132,15 +133,16 @@ export class EnemyAI {
       return this.calculateNavMeshMovement(enemyPosition, playerPosition, config, deltaTime);
     }
 
-    // Fallback to simple chase if NavMesh not ready
-    return this.simpleChase(enemyPosition, playerPosition, config, deltaTime);
+    // Fallback to simple chase with obstacle avoidance if NavMesh not ready
+    return this.simpleChase(enemyPosition, playerPosition, config, deltaTime, obstacles);
   }
 
   simpleChase(
     enemyPosition: Vector3,
     playerPosition: Vector3,
     config: AIConfig,
-    deltaTime: number
+    deltaTime: number,
+    obstacles: Array<{x: number, z: number, height: number}> = []
   ): {
     movement: Vector3;
     shouldAttack: boolean;
@@ -162,7 +164,46 @@ export class EnemyAI {
     }
 
     const direction = playerPosition.clone().sub(enemyPosition).normalize();
-    const movement = direction.multiplyScalar(config.speed * deltaTime);
+    let movement = direction.multiplyScalar(config.speed * deltaTime);
+
+    // Simple obstacle avoidance - if direct path is blocked, try alternative directions
+    const testPosition = enemyPosition.clone().add(movement);
+    const isBlocked = obstacles.some(obstacle => {
+      const distance = Math.sqrt(
+        Math.pow(testPosition.x - obstacle.x, 2) + 
+        Math.pow(testPosition.z - obstacle.z, 2)
+      );
+      return distance < 0.8; // Same collision radius as in Enemy.tsx
+    });
+
+    if (isBlocked) {
+      // Try alternative directions (wall following behavior)
+      const yAxis = new Vector3(0, 1, 0);
+      const alternatives = [
+        direction.clone().applyAxisAngle(yAxis, Math.PI / 3), // 60° left
+        direction.clone().applyAxisAngle(yAxis, -Math.PI / 3), // 60° right
+        direction.clone().applyAxisAngle(yAxis, Math.PI / 2), // 90° left
+        direction.clone().applyAxisAngle(yAxis, -Math.PI / 2), // 90° right
+      ];
+
+      for (const altDirection of alternatives) {
+        const altMovement = altDirection.multiplyScalar(config.speed * deltaTime);
+        const altTestPosition = enemyPosition.clone().add(altMovement);
+        
+        const altBlocked = obstacles.some(obstacle => {
+          const distance = Math.sqrt(
+            Math.pow(altTestPosition.x - obstacle.x, 2) + 
+            Math.pow(altTestPosition.z - obstacle.z, 2)
+          );
+          return distance < 0.8;
+        });
+
+        if (!altBlocked) {
+          movement = altMovement;
+          break;
+        }
+      }
+    }
 
     return {
       movement,

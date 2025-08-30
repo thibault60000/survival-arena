@@ -45,7 +45,7 @@ function generateWaves(level: number): { enemies: { type: 'basic' | 'fast' | 'ta
 
     waves.push({
       enemies: enemyTypes,
-      delay: i === 0 ? 2000 : 5000
+      delay: i === 0 ? 500 : 2000
     });
   }
 

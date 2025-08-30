@@ -1,7 +1,7 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Cylinder, Html } from '@react-three/drei';
-import { Mesh } from 'three';
+import { Mesh, Vector3 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import { RigidBody, RapierRigidBody, CuboidCollider } from '@react-three/rapier';
 import useGameStore, { Enemy as EnemyType } from '../store/gameStore';
@@ -45,6 +45,7 @@ export function Enemy({ enemy }: EnemyProps) {
     removeEnemy,
     updateEnemyPosition,
     grid,
+    obstacles,
     isPaused,
     isGameOver,
     navMeshService,
@@ -81,22 +82,68 @@ export function Enemy({ enemy }: EnemyProps) {
       enemy.position,
       playerPosition,
       config,
-      delta
+      delta,
+      obstacles
     );
 
     if (movement.length() > 0) {
       const newPosition = enemy.position.clone().add(movement);
       newPosition.y = 0.5; // Keep enemy at fixed height
       
-      // Clamp position to grid boundaries (0 to gridSize-1)
-      const margin = 0.3; // Small margin to prevent getting stuck
+      // Check obstacle collision before moving
+      const isObstacleBlocked = obstacles.some(obstacle => {
+        const distance = Math.sqrt(
+          Math.pow(newPosition.x - obstacle.x, 2) + 
+          Math.pow(newPosition.z - obstacle.z, 2)
+        );
+        return distance < 0.8; // Collision radius + margin
+      });
+      
+      // Check grid boundaries
+      const margin = 0.3;
       const gridWidth = grid[0]?.length || 20;
       const gridHeight = grid.length || 20;
-      newPosition.x = Math.max(-0.5 + margin, Math.min(gridWidth - 0.5 - margin, newPosition.x));
-      newPosition.z = Math.max(-0.5 + margin, Math.min(gridHeight - 0.5 - margin, newPosition.z));
+      const isOutOfBounds = 
+        newPosition.x < -0.5 + margin || newPosition.x > gridWidth - 0.5 - margin ||
+        newPosition.z < -0.5 + margin || newPosition.z > gridHeight - 0.5 - margin;
       
-      rigidBodyRef.current.setTranslation(newPosition, true);
-      updateEnemyPosition(enemy.id, newPosition);
+      // Only move if no collision and within bounds
+      if (!isObstacleBlocked && !isOutOfBounds) {
+        rigidBodyRef.current.setTranslation(newPosition, true);
+        updateEnemyPosition(enemy.id, newPosition);
+      } else {
+        // Try to find alternative movement (simple obstacle avoidance)
+        const yAxis = new Vector3(0, 1, 0);
+        const alternativeMoves = [
+          movement.clone().applyAxisAngle(yAxis, Math.PI / 4), // 45° left
+          movement.clone().applyAxisAngle(yAxis, -Math.PI / 4), // 45° right
+          movement.clone().applyAxisAngle(yAxis, Math.PI / 2), // 90° left
+          movement.clone().applyAxisAngle(yAxis, -Math.PI / 2), // 90° right
+        ];
+        
+        for (const altMovement of alternativeMoves) {
+          const altPosition = enemy.position.clone().add(altMovement);
+          altPosition.y = 0.5;
+          
+          const altObstacleBlocked = obstacles.some(obstacle => {
+            const distance = Math.sqrt(
+              Math.pow(altPosition.x - obstacle.x, 2) + 
+              Math.pow(altPosition.z - obstacle.z, 2)
+            );
+            return distance < 0.8;
+          });
+          
+          const altOutOfBounds = 
+            altPosition.x < -0.5 + margin || altPosition.x > gridWidth - 0.5 - margin ||
+            altPosition.z < -0.5 + margin || altPosition.z > gridHeight - 0.5 - margin;
+          
+          if (!altObstacleBlocked && !altOutOfBounds) {
+            rigidBodyRef.current.setTranslation(altPosition, true);
+            updateEnemyPosition(enemy.id, altPosition);
+            break;
+          }
+        }
+      }
     }
 
     if (shouldAttack) {
