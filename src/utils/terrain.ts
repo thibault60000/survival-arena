@@ -54,24 +54,60 @@ export function generateTerrain(config: TerrainConfig): {
   };
 }
 
-export function getObstacleColor(height: number, maxHeight: number, baseColor: string): string {
-  const intensity = height / maxHeight;
-  
-  const colors: Record<string, { r: number; g: number; b: number }> = {
-    blue: { r: 0, g: 100, b: 255 },
-    green: { r: 0, g: 255, b: 100 },
-    red: { r: 255, g: 100, b: 100 },
-    purple: { r: 200, g: 100, b: 255 },
-    orange: { r: 255, g: 150, b: 0 }
+// Palette néobrutaliste ultra-vive inspirée de l'UI
+const neoBrutalistColors = [
+  { r: 255, g: 0, b: 102 },   // #ff0066 Rose néon
+  { r: 0, g: 255, b: 136 },   // #00ff88 Vert néon
+  { r: 255, g: 255, b: 0 },   // #ffff00 Jaune néon
+  { r: 0, g: 255, b: 255 },   // #00ffff Cyan néon
+  { r: 255, g: 64, b: 255 },  // #ff40ff Magenta vif
+  { r: 64, g: 255, b: 0 },    // #40ff00 Vert lime
+  { r: 255, g: 128, b: 0 },   // #ff8000 Orange vif
+  { r: 128, g: 0, b: 255 },   // #8000ff Violet électrique
+  { r: 255, g: 0, b: 128 },   // #ff0080 Rose bonbon
+  { r: 0, g: 128, b: 255 },   // #0080ff Bleu électrique
+];
+
+function getNeoBrutalistColorByName(colorName: string) {
+  const colorMap: Record<string, { r: number; g: number; b: number }> = {
+    'blue': neoBrutalistColors[9],    // Bleu électrique
+    'green': neoBrutalistColors[1],   // Vert néon
+    'red': neoBrutalistColors[0],     // Rose néon
+    'purple': neoBrutalistColors[7],  // Violet électrique
+    'orange': neoBrutalistColors[6],  // Orange vif
   };
   
-  const base = colors[baseColor] || colors.blue;
+  return colorMap[colorName] || neoBrutalistColors[0]; // Rose néon par défaut
+}
+
+export function getObstacleColor(height: number, maxHeight: number, baseColor: string): string {
+  const intensity = Math.min(height / maxHeight, 1); // Normalise entre 0 et 1
   
-  const r = Math.floor(base.r * (0.5 + intensity * 0.5));
-  const g = Math.floor(base.g * (0.5 + intensity * 0.5));
-  const b = Math.floor(base.b * (0.5 + intensity * 0.5));
+  // Récupérer la couleur néobrutaliste pour ce niveau
+  const selectedColor = getNeoBrutalistColorByName(baseColor);
   
-  return `rgb(${r}, ${g}, ${b})`;
+  // Créer un dégradé du vif vers le très clair/blanc
+  // Obstacles bas = couleur vive pure
+  // Obstacles hauts = couleur très claire (presque blanche mais teintée)
+  
+  if (intensity < 0.3) {
+    // Obstacles bas : couleur pure et vive
+    return `rgb(${selectedColor.r}, ${selectedColor.g}, ${selectedColor.b})`;
+  } else if (intensity < 0.7) {
+    // Obstacles moyens : transition vers plus de luminosité
+    const brightnessBoost = 0.3 + (intensity - 0.3) * 1.2; // De 0.3 à 0.78
+    const r = Math.min(255, Math.floor(selectedColor.r * (0.8 + brightnessBoost * 0.4)));
+    const g = Math.min(255, Math.floor(selectedColor.g * (0.8 + brightnessBoost * 0.4)));
+    const b = Math.min(255, Math.floor(selectedColor.b * (0.8 + brightnessBoost * 0.4)));
+    return `rgb(${r}, ${g}, ${b})`;
+  } else {
+    // Obstacles hauts : mélange vers le blanc en gardant la teinte
+    const whiteMix = (intensity - 0.7) * 0.8; // De 0 à 0.24
+    const r = Math.min(255, Math.floor(selectedColor.r + (255 - selectedColor.r) * whiteMix));
+    const g = Math.min(255, Math.floor(selectedColor.g + (255 - selectedColor.g) * whiteMix));
+    const b = Math.min(255, Math.floor(selectedColor.b + (255 - selectedColor.b) * whiteMix));
+    return `rgb(${r}, ${g}, ${b})`;
+  }
 }
 
 export function getLevelColor(level: number): string {

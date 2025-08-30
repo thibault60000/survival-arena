@@ -1,20 +1,31 @@
 import { LevelConfig } from '../store/gameStore';
 
 export function getLevelConfig(level: number): LevelConfig {
-  const baseGridSize = 15;
-  const gridIncrease = 3;
-  const baseObstacles = 8;
-  const obstacleIncrease = 3;
-
-  const gridSize = baseGridSize + (level - 1) * gridIncrease;
+  // Dimensions de base plus petites et variables
+  const baseWidth = 16;
+  const baseHeight = 8;
+  
+  // Augmentation progressive mais différenciée pour X et Y
+  const widthIncrease = Math.floor((level - 1) * 0.8); // Augmentation plus lente en largeur
+  const heightIncrease = Math.floor((level - 1) * 0.6); // Augmentation encore plus lente en hauteur
+  
+  // Ajout de variabilité pour éviter des dimensions identiques
+  const widthVariation = Math.floor(Math.random() * 3) - 1; // -1, 0, ou +1
+  const heightVariation = Math.floor(Math.random() * 2); // 0 ou +1
+  
+  const gridWidth = Math.max(6, baseWidth + widthIncrease + widthVariation);
+  const gridHeight = Math.max(4, baseHeight + heightIncrease + heightVariation);
+  
+  const baseObstacles = 6;
+  const obstacleIncrease = 2;
   const obstacleCount = baseObstacles + (level - 1) * obstacleIncrease;
 
   const waves = generateWaves(level);
 
   return {
-    gridWidth: gridSize,
-    gridHeight: gridSize,
-    obstacleCount: Math.min(obstacleCount, Math.floor(gridSize * gridSize * 0.25)),
+    gridWidth,
+    gridHeight,
+    obstacleCount: Math.min(obstacleCount, Math.floor(gridWidth * gridHeight * 0.3)),
     waves
   };
 }
