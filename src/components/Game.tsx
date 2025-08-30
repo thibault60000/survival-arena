@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Physics, RapierRigidBody } from '@react-three/rapier';
-import { Vector3 } from 'three';
 import { Leva } from 'leva';
 import useGameStore from '../store/gameStore';
 import { Terrain } from './Terrain';
@@ -25,7 +24,6 @@ export function Game() {
     setPaused,
     isPaused,
     isGameOver,
-    setPlayerPosition,
     navMeshService,
     initializeNavMesh,
     grid,

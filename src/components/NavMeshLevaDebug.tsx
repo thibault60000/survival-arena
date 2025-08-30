@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Group, Mesh } from 'three';
-import { useControls, folder, Leva } from 'leva';
+import { useControls, folder } from 'leva';
 import { NavMeshService } from '../utils/navmeshServiceSimple';
 import useGameStore from '../store/gameStore';
 
@@ -12,7 +12,7 @@ interface NavMeshLevaDebugProps {
 export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
   const groupRef = useRef<Group>(null);
   const meshRef = useRef<Mesh | null>(null);
-  const { isPaused, isGameOver, enemies, playerPosition, obstacles, grid, debugMode } = useGameStore();
+  const { isPaused, isGameOver, enemies, playerPosition, obstacles, grid } = useGameStore();
 
   // Interface Leva organisée en dossiers avec descriptions
   const controls = useControls('🎮 NavMesh Controls', {

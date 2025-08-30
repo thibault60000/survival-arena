@@ -18,8 +18,9 @@ export class EnemyAI {
   private lastPathRequest: number = 0;
   private pathRequestCooldown: number = 250; // ms - Plus réactif
 
+  // eslint-disable-next-line @typescript-eslint/no-useless-constructor
   constructor() {
-    // NavMesh will be enabled later
+    // Initialize with default values
   }
 
   enableNavMesh(navMeshService: NavMeshService, enemyPosition: Vector3): void {

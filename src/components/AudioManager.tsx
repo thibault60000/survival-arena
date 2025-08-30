@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import useGameStore from '../store/gameStore';
 
 interface AudioManagerProps {
@@ -33,6 +33,7 @@ export function AudioManager({ isGameStarted }: AudioManagerProps) {
         startBackgroundMusic();
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isGameOver, isPaused, isGameStarted, audioInitialized, isPlaying]);
 
   const startBackgroundMusic = () => {
