@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Cylinder, Box, Line, Html } from '@react-three/drei';
+import { Capsule, Box, Line, Html } from '@react-three/drei';
 import { Vector3, Mesh, Raycaster, Vector2 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import useGameStore from '../store/gameStore';
@@ -37,6 +37,15 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
 
   const [mousePosition, setMousePosition] = useState(new Vector2());
   const [aimDirection, setAimDirection] = useState(new Vector3(1, 0, 0));
+  const [playerRotation, setPlayerRotation] = useState(0);
+  const [muzzleFlash, setMuzzleFlash] = useState(false);
+  
+  // Function to calculate consistent muzzle position
+  const getMuzzleWorldPosition = (currentPos: Vector3, rotation: number) => {
+    const muzzleOffset = new Vector3(0.4, PLAYER_HEIGHT / 2 + 0.05, 0.6);
+    muzzleOffset.applyAxisAngle(new Vector3(0, 1, 0), rotation);
+    return currentPos.clone().add(muzzleOffset);
+  };
   
   const spawnAnimation = useSpring({
     scale: isGameOver ? 0 : 1, // Disparaît au game over
@@ -68,19 +77,26 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     };
 
     const handleClick = () => {
-      if (isGameOver || isPaused) return; // Enlever le check levelLoadingState pour le débogage
+      if (isGameOver || isPaused || !rigidBodyRef.current) return;
       
       const projectileId = `projectile-${Date.now()}-${Math.random()}`;
       const velocity = aimDirection.clone().multiplyScalar(20);
       
-      const projectileStartPos = playerPosition.clone();
-      projectileStartPos.y = 0.5; // Ensure projectile starts at correct height
+      // Use current rigid body position for projectile consistency
+      const currentTranslation = rigidBodyRef.current.translation();
+      const currentPos = new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z);
+      const projectileStartPos = getMuzzleWorldPosition(currentPos, playerRotation);
+      
       addProjectile({
         id: projectileId,
         position: projectileStartPos,
         velocity,
         damage: 10
       });
+      
+      // Trigger muzzle flash
+      setMuzzleFlash(true);
+      setTimeout(() => setMuzzleFlash(false), 100); // Flash for 100ms
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -94,7 +110,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
     };
-  }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState]);
+  }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState, playerRotation]);
 
   useFrame((state, delta) => {
     if (isGameOver || isPaused || !rigidBodyRef.current) return; // Enlever le check levelLoadingState pour le débogage
@@ -165,6 +181,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         const direction = intersectionPoint.sub(currentPosition).normalize();
         direction.y = 0;
         setAimDirection(direction);
+        
+        // Calculate player rotation based on aim direction
+        const rotation = Math.atan2(direction.x, direction.z);
+        setPlayerRotation(rotation);
       }
     }
   });
@@ -182,26 +202,80 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         angularDamping={5}
         enabledRotations={[false, false, false]}
       >
+        {/* Rectangular collider for physics */}
+        <Box args={[0.6, PLAYER_HEIGHT, 0.4]} position={[0, PLAYER_HEIGHT / 2, 0]} visible={false} />
         <animated.group 
           scale={spawnAnimation.scale}
           position-y={spawnAnimation.positionY}
-          rotation-y={spawnAnimation.rotation}
+          rotation-y={playerRotation}
         >
-          <Cylinder
+          {/* Player body as capsule with more subdivisions */}
+          <Capsule
             ref={meshRef}
-            args={[PLAYER_RADIUS, PLAYER_RADIUS, PLAYER_HEIGHT, 8]}
+            args={[PLAYER_RADIUS, PLAYER_HEIGHT - 2 * PLAYER_RADIUS, 4, 16]}
             position={[0, PLAYER_HEIGHT / 2, 0]}
           >
             <animated.meshStandardMaterial color="#00ff00" transparent opacity={spawnAnimation.opacity} />
-          </Cylinder>
+          </Capsule>
           
-          <Box
-            args={[0.1, 0.2, 0.5]}
-            position={[PLAYER_RADIUS + 0.1, PLAYER_HEIGHT / 2, 0]}
-            rotation={[0, Math.atan2(aimDirection.x, aimDirection.z), 0]}
-          >
-            <animated.meshStandardMaterial color="#444444" transparent opacity={spawnAnimation.opacity} />
-          </Box>
+          {/* Weapon group - positioned to the right of the player */}
+          <group position={[0.4, PLAYER_HEIGHT / 2, 0.1]}>
+            {/* Weapon handle */}
+            <Box
+              args={[0.08, 0.25, 0.12]}
+              position={[0, -0.05, -0.15]}
+            >
+              <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
+            </Box>
+            
+            {/* Main body/receiver */}
+            <Box
+              args={[0.12, 0.15, 0.4]}
+              position={[0, 0.02, 0]}
+            >
+              <animated.meshStandardMaterial color="#444444" transparent opacity={spawnAnimation.opacity} />
+            </Box>
+            
+            {/* Barrel */}
+            <Box
+              args={[0.06, 0.06, 0.5]}
+              position={[0, 0.05, 0.25]}
+            >
+              <animated.meshStandardMaterial color="#555555" transparent opacity={spawnAnimation.opacity} />
+            </Box>
+            
+            {/* Stock/butt */}
+            <Box
+              args={[0.08, 0.12, 0.2]}
+              position={[0, 0, -0.35]}
+            >
+              <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
+            </Box>
+            
+            {/* Muzzle flash effect */}
+            {muzzleFlash && (
+              <group position={[0, 0.05, 0.5]}>
+                <mesh>
+                  <coneGeometry args={[0.15, 0.3, 8]} />
+                  <meshStandardMaterial 
+                    color="#ffaa00" 
+                    transparent 
+                    opacity={0.8}
+                    emissive="#ff6600"
+                  />
+                </mesh>
+                <mesh>
+                  <coneGeometry args={[0.1, 0.2, 6]} />
+                  <meshStandardMaterial 
+                    color="#ffffff" 
+                    transparent 
+                    opacity={0.9}
+                    emissive="#ffff00"
+                  />
+                </mesh>
+              </group>
+            )}
+          </group>
 
           {/* Player Health Bar - Hidden when game over */}
           {!isGameOver && (
@@ -268,22 +342,32 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         </animated.group>
       </RigidBody>
 
-      {(
-        <Line
-          points={[
-            new Vector3(playerPosition.x, playerPosition.y + 0.5, playerPosition.z),
-            new Vector3(
-              playerPosition.x + aimDirection.x * 10,
-              playerPosition.y + 0.5,
-              playerPosition.z + aimDirection.z * 10
-            )
-          ]}
-          color="red"
-          lineWidth={1}
-          opacity={0.5}
-          transparent
-        />
-      )}
+      {(() => {
+        // Use current rigid body position for laser consistency
+        const currentTranslation = rigidBodyRef.current?.translation();
+        const currentPos = currentTranslation ? 
+          new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z) : 
+          playerPosition;
+        
+        const muzzleWorldPos = getMuzzleWorldPosition(currentPos, playerRotation);
+        
+        return (
+          <Line
+            points={[
+              muzzleWorldPos,
+              new Vector3(
+                muzzleWorldPos.x + aimDirection.x * 10,
+                muzzleWorldPos.y,
+                muzzleWorldPos.z + aimDirection.z * 10
+              )
+            ]}
+            color="red"
+            lineWidth={1}
+            opacity={0.5}
+            transparent
+          />
+        );
+      })()}
     </>
   );
 }
