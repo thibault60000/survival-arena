@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { NavMeshService } from '../utils/navmeshServiceSimple';
-import { playTileBuildSound, playObstacleBuildSound } from '../components/AudioManager';
+import { playTileBuildSound, playObstacleBuildSound, playPlayerDamageSound, playGameOverSound } from '../components/AudioManager';
 
 export interface Enemy {
   id: string;
@@ -137,9 +137,19 @@ const useGameStore = create<GameState>((set, get) => ({
   
   damagePlayer: (damage) => set((state) => {
     const newHealth = Math.max(0, state.playerHealth - damage);
+    const isGameOver = newHealth <= 0;
+    
+    // Play damage sound
+    playPlayerDamageSound();
+    
+    // Play game over sound if player dies
+    if (isGameOver && !state.isGameOver) {
+      playGameOverSound();
+    }
+    
     return {
       playerHealth: newHealth,
-      isGameOver: newHealth <= 0
+      isGameOver
     };
   }),
   

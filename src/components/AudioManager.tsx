@@ -355,3 +355,71 @@ export const playWaveStartSound = () => {
     return buffer;
   }, 0.7);
 };
+
+export const playPlayerDamageSound = () => {
+  safePlaySound((audioContext) => {
+    const duration = 0.4;
+    const sampleRate = audioContext.sampleRate;
+    const length = duration * sampleRate;
+    const buffer = audioContext.createBuffer(1, length, sampleRate);
+    const channelData = buffer.getChannelData(0);
+    
+    for (let i = 0; i < length; i++) {
+      const time = i / sampleRate;
+      const decay = Math.exp(-time * 6); // Medium decay
+      
+      // Pain sound - harsh downward sweep
+      const frequency = 400 - time * 300; // Sweep down from 400Hz to 100Hz
+      const distortion = Math.sin(time * frequency * 2 * Math.PI) * decay;
+      
+      // Add harsh noise for impact feeling
+      const noise = (Math.random() - 0.5) * 0.4 * decay;
+      
+      // Add sub-bass hit for impact
+      const bass = Math.sin(time * 60 * 2 * Math.PI) * Math.exp(-time * 20) * 0.6;
+      
+      channelData[i] = (distortion * 0.5 + noise + bass) * 0.8;
+    }
+    
+    return buffer;
+  }, 0.6, 'damage');
+};
+
+export const playGameOverSound = () => {
+  safePlaySound((audioContext) => {
+    const duration = 2.5;
+    const sampleRate = audioContext.sampleRate;
+    const length = duration * sampleRate;
+    const buffer = audioContext.createBuffer(1, length, sampleRate);
+    const channelData = buffer.getChannelData(0);
+    
+    for (let i = 0; i < length; i++) {
+      const time = i / sampleRate;
+      
+      if (time < 1.0) {
+        // First part: Dramatic falling chord
+        const envelope = Math.exp(-time * 2);
+        const fallRate = time * 200; // Falling frequency
+        
+        const root = 440 - fallRate; // A falling to lower
+        const third = (440 - fallRate) * 0.8; // Minor third, also falling
+        const fifth = (440 - fallRate) * 0.6; // Fifth, falling
+        
+        const chord = Math.sin(time * root * 2 * Math.PI) * 0.4 +
+                     Math.sin(time * third * 2 * Math.PI) * 0.3 +
+                     Math.sin(time * fifth * 2 * Math.PI) * 0.2;
+        
+        channelData[i] = chord * envelope * 0.8;
+      } else {
+        // Second part: Final low drone
+        const droneTime = time - 1.0;
+        const droneEnvelope = Math.exp(-droneTime * 1.5);
+        const drone = Math.sin(droneTime * 110 * 2 * Math.PI) * droneEnvelope * 0.6; // Low A
+        
+        channelData[i] = drone;
+      }
+    }
+    
+    return buffer;
+  }, 0.8);
+};
