@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Cylinder, Html } from '@react-three/drei';
 import { Mesh } from 'three';
 import { useSpring, animated } from '@react-spring/three';
-import { RigidBody, RapierRigidBody } from '@react-three/rapier';
+import { RigidBody, RapierRigidBody, CuboidCollider } from '@react-three/rapier';
 import useGameStore, { Enemy as EnemyType } from '../store/gameStore';
 import { EnemyAI, AIConfig } from '../utils/enemyAI';
 
@@ -16,19 +16,22 @@ const AI_CONFIGS: Record<EnemyType['type'], AIConfig> = {
     speed: 2,
     detectionRange: 15,
     attackRange: 1,
-    attackCooldown: 1000
+    attackCooldown: 1000,
+    useNavMesh: true
   },
   fast: {
     speed: 4,
     detectionRange: 20,
     attackRange: 0.8,
-    attackCooldown: 800
+    attackCooldown: 800,
+    useNavMesh: true
   },
   tank: {
     speed: 1,
     detectionRange: 10,
     attackRange: 1.2,
-    attackCooldown: 1500
+    attackCooldown: 1500,
+    useNavMesh: true
   }
 };
 
@@ -43,7 +46,9 @@ export function Enemy({ enemy }: EnemyProps) {
     updateEnemyPosition,
     grid,
     isPaused,
-    isGameOver
+    isGameOver,
+    navMeshService,
+    useNavMesh
   } = useGameStore();
 
   useEffect(() => {
@@ -51,6 +56,20 @@ export function Enemy({ enemy }: EnemyProps) {
       ai.updateGrid(grid);
     }
   }, [grid, ai]);
+
+  // Activer NavMesh si disponible
+  useEffect(() => {
+    if (useNavMesh && navMeshService && navMeshService.isReady()) {
+      ai.enableNavMesh(navMeshService, enemy.position);
+      console.log(`🤖 NavMesh enabled for enemy ${enemy.id}`);
+    } else {
+      ai.disableNavMesh();
+    }
+
+    return () => {
+      ai.disableNavMesh();
+    };
+  }, [useNavMesh, navMeshService, ai, enemy.id, enemy.position]);
 
   useEffect(() => {
     if (enemy.health <= 0) {
@@ -62,7 +81,9 @@ export function Enemy({ enemy }: EnemyProps) {
     if (isPaused || isGameOver || !rigidBodyRef.current) return;
 
     const config = AI_CONFIGS[enemy.type];
-    const { movement, shouldAttack } = ai.simpleChase(
+    
+    // Utiliser calculateMovement qui gère automatiquement NavMesh vs A*
+    const { movement, shouldAttack } = ai.calculateMovement(
       enemy.position,
       playerPosition,
       config,
@@ -72,6 +93,14 @@ export function Enemy({ enemy }: EnemyProps) {
     if (movement.length() > 0) {
       const newPosition = enemy.position.clone().add(movement);
       newPosition.y = 0.5; // Keep enemy at fixed height
+      
+      // Clamp position to grid boundaries (0 to gridSize-1)
+      const margin = 0.3; // Small margin to prevent getting stuck
+      const gridWidth = grid[0]?.length || 20;
+      const gridHeight = grid.length || 20;
+      newPosition.x = Math.max(-0.5 + margin, Math.min(gridWidth - 0.5 - margin, newPosition.x));
+      newPosition.z = Math.max(-0.5 + margin, Math.min(gridHeight - 0.5 - margin, newPosition.z));
+      
       rigidBodyRef.current.setTranslation(newPosition, true);
       updateEnemyPosition(enemy.id, newPosition);
     }
@@ -97,7 +126,11 @@ export function Enemy({ enemy }: EnemyProps) {
       position={[enemy.position.x, enemy.position.y, enemy.position.z]}
       lockRotations
     >
+      {/* Collider pour la physique */}
+      <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, 0]} />
+      
       <animated.group scale={disappearAnimation.scale}>
+        {/* Cylinder visuel */}
         <Cylinder
           ref={meshRef}
           args={[0.3, 0.3, 1, 8]}
@@ -105,6 +138,7 @@ export function Enemy({ enemy }: EnemyProps) {
         >
           <animated.meshStandardMaterial color={enemy.color} transparent opacity={disappearAnimation.opacity} />
         </Cylinder>
+
 
         {/* Enemy Health Bar - Hidden when game over */}
         {!isGameOver && (

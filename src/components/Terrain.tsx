@@ -9,33 +9,34 @@ import { getLevelConfig } from '../utils/levelConfig';
 const TILE_SIZE = 1;
 const TILE_HEIGHT = 0.1;
 
-function AnimatedTile({ x, z, isWalkable, isVisible }: { 
-  x: number; 
-  z: number; 
-  isWalkable: boolean; 
-  isVisible: boolean; 
-}) {
-  const { scale } = useSpring({
-    from: { scale: 0 },
-    to: { scale: isVisible ? 1 : 0 },
-    config: { tension: 400, friction: 20 }, // Plus rapide et moins de friction
-    immediate: false
-  });
+// AnimatedTile component (currently unused but kept for future use)
+// function AnimatedTile({ x, z, isWalkable, isVisible }: { 
+//   x: number; 
+//   z: number; 
+//   isWalkable: boolean; 
+//   isVisible: boolean; 
+// }) {
+//   const { scale } = useSpring({
+//     from: { scale: 0 },
+//     to: { scale: isVisible ? 1 : 0 },
+//     config: { tension: 400, friction: 20 },
+//     immediate: false
+//   });
 
-  if (!isVisible) return null;
+//   if (!isVisible) return null;
 
-  return (
-    <animated.mesh
-      position={[x * TILE_SIZE, 0, z * TILE_SIZE]}
-      scale={scale}
-    >
-      <boxGeometry args={[TILE_SIZE * 0.95, TILE_HEIGHT, TILE_SIZE * 0.95]} />
-      <meshStandardMaterial 
-        color={isWalkable ? '#333333' : '#111111'}
-      />
-    </animated.mesh>
-  );
-}
+//   return (
+//     <animated.mesh
+//       position={[x * TILE_SIZE, 0, z * TILE_SIZE]}
+//       scale={scale}
+//     >
+//       <boxGeometry args={[TILE_SIZE * 0.95, TILE_HEIGHT, TILE_SIZE * 0.95]} />
+//       <meshStandardMaterial 
+//         color={isWalkable ? '#333333' : '#111111'}
+//       />
+//     </animated.mesh>
+//   );
+// }
 
 function AnimatedObstacle({ 
   x, 
@@ -208,11 +209,44 @@ export function Terrain() {
     }).filter(Boolean);
   }, [obstacles, visibleObstacles, levelColor, levelLoadingState]);
 
+  const WALL_HEIGHT = 10;
+  const WALL_THICKNESS = 0.5;
+  const gridWidth = grid[0]?.length || 20;
+  const gridHeight = grid.length || 20;
+
   return (
     <>
       {/* Ground plane for physics */}
-      <RigidBody type="fixed" position={[grid[0]?.length / 2 - 0.5, -0.1, grid.length / 2 - 0.5]}>
-        <Box args={[grid[0]?.length || 20, 0.1, grid.length || 20]}>
+      <RigidBody type="fixed" position={[gridWidth / 2 - 0.5, -0.1, gridHeight / 2 - 0.5]}>
+        <Box args={[gridWidth, 0.1, gridHeight]}>
+          <meshStandardMaterial color="transparent" transparent opacity={0} />
+        </Box>
+      </RigidBody>
+      
+      {/* Invisible walls - North (z = -1) */}
+      <RigidBody type="fixed" position={[gridWidth / 2 - 0.5, WALL_HEIGHT / 2, -1 - WALL_THICKNESS / 2]}>
+        <Box args={[gridWidth + 2, WALL_HEIGHT, WALL_THICKNESS]}>
+          <meshStandardMaterial color="transparent" transparent opacity={0} />
+        </Box>
+      </RigidBody>
+      
+      {/* Invisible walls - South (z = gridHeight) */}
+      <RigidBody type="fixed" position={[gridWidth / 2 - 0.5, WALL_HEIGHT / 2, gridHeight + WALL_THICKNESS / 2]}>
+        <Box args={[gridWidth + 2, WALL_HEIGHT, WALL_THICKNESS]}>
+          <meshStandardMaterial color="transparent" transparent opacity={0} />
+        </Box>
+      </RigidBody>
+      
+      {/* Invisible walls - West (x = -1) */}
+      <RigidBody type="fixed" position={[-1 - WALL_THICKNESS / 2, WALL_HEIGHT / 2, gridHeight / 2 - 0.5]}>
+        <Box args={[WALL_THICKNESS, WALL_HEIGHT, gridHeight + 2]}>
+          <meshStandardMaterial color="transparent" transparent opacity={0} />
+        </Box>
+      </RigidBody>
+      
+      {/* Invisible walls - East (x = gridWidth) */}
+      <RigidBody type="fixed" position={[gridWidth + WALL_THICKNESS / 2, WALL_HEIGHT / 2, gridHeight / 2 - 0.5]}>
+        <Box args={[WALL_THICKNESS, WALL_HEIGHT, gridHeight + 2]}>
           <meshStandardMaterial color="transparent" transparent opacity={0} />
         </Box>
       </RigidBody>

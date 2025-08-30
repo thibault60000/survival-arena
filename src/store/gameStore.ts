@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Vector3 } from 'three';
+import { NavMeshService } from '../utils/navmeshServiceSimple';
 
 export interface Enemy {
   id: string;
@@ -61,6 +62,10 @@ export interface GameState {
   visibleObstacles: Set<string>;
   showUI: boolean;
   
+  // NavMesh
+  navMeshService: NavMeshService | null;
+  useNavMesh: boolean;
+  
   setPlayerPosition: (position: Vector3) => void;
   damagePlayer: (damage: number) => void;
   addEnemy: (enemy: Enemy) => void;
@@ -80,6 +85,10 @@ export interface GameState {
   setPaused: (paused: boolean) => void;
   setGrid: (grid: boolean[][]) => void;
   setObstacles: (obstacles: { x: number; z: number; height: number }[]) => void;
+  
+  // NavMesh methods
+  initializeNavMesh: () => Promise<void>;
+  setUseNavMesh: (use: boolean) => void;
   
   // Animation methods
   setLevelLoadingState: (state: GameState['levelLoadingState']) => void;
@@ -109,6 +118,10 @@ const useGameStore = create<GameState>((set, get) => ({
   visibleTiles: new Set<string>(),
   visibleObstacles: new Set<string>(),
   showUI: false,
+  
+  // NavMesh
+  navMeshService: null,
+  useNavMesh: true, // Activé par défaut
 
   setPlayerPosition: (position) => set({ playerPosition: position }),
   
@@ -223,37 +236,53 @@ const useGameStore = create<GameState>((set, get) => ({
     currentWave: state.currentWave + 1
   })),
   
-  nextLevel: () => set((state) => ({
-    currentLevel: state.currentLevel + 1,
-    currentWave: 0,
-    enemies: [],
-    projectiles: [],
-    debris: [],
-    playerHealth: state.playerMaxHealth,
-    levelLoadingState: 'loading',
-    visibleTiles: new Set(),
-    visibleObstacles: new Set(),
-    showUI: false
-  })),
+  nextLevel: () => set((state) => {
+    // Nettoyer le navMeshService existant
+    if (state.navMeshService) {
+      state.navMeshService.dispose();
+    }
+    
+    return {
+      currentLevel: state.currentLevel + 1,
+      currentWave: 0,
+      enemies: [],
+      projectiles: [],
+      debris: [],
+      playerHealth: state.playerMaxHealth,
+      levelLoadingState: 'loading',
+      visibleTiles: new Set(),
+      visibleObstacles: new Set(),
+      showUI: false,
+      navMeshService: null
+    };
+  }),
   
-  resetGame: () => set({
-    currentLevel: 1,
-    playerHealth: 100,
-    playerMaxHealth: 100,
-    playerPosition: new Vector3(0, 0, 0),
-    enemies: [],
-    projectiles: [],
-    debris: [],
-    grid: [],
-    obstacles: [],
-    isGameOver: false,
-    isPaused: false,
-    currentWave: 0,
-    score: 0,
-    levelLoadingState: 'loading',
-    visibleTiles: new Set(),
-    visibleObstacles: new Set(),
-    showUI: false
+  resetGame: () => set((state) => {
+    // Nettoyer le navMeshService existant
+    if (state.navMeshService) {
+      state.navMeshService.dispose();
+    }
+    
+    return {
+      currentLevel: 1,
+      playerHealth: 100,
+      playerMaxHealth: 100,
+      playerPosition: new Vector3(0, 0, 0),
+      enemies: [],
+      projectiles: [],
+      debris: [],
+      grid: [],
+      obstacles: [],
+      isGameOver: false,
+      isPaused: false,
+      currentWave: 0,
+      score: 0,
+      levelLoadingState: 'loading',
+      visibleTiles: new Set(),
+      visibleObstacles: new Set(),
+      showUI: false,
+      navMeshService: null
+    };
   }),
   
   setPaused: (paused) => set({ isPaused: paused }),
@@ -261,6 +290,24 @@ const useGameStore = create<GameState>((set, get) => ({
   setGrid: (grid) => set({ grid }),
   
   setObstacles: (obstacles) => set({ obstacles }),
+  
+  // NavMesh methods
+  initializeNavMesh: async () => {
+    const state = get();
+    if (!state.navMeshService && state.grid.length > 0 && state.obstacles.length >= 0) {
+      const navMeshService = new NavMeshService();
+      const success = await navMeshService.generateNavMesh(state.grid, state.obstacles);
+      
+      if (success) {
+        console.log('🗺️ NavMesh initialized successfully');
+        set({ navMeshService });
+      } else {
+        console.warn('⚠️ Failed to initialize NavMesh');
+      }
+    }
+  },
+  
+  setUseNavMesh: (use) => set({ useNavMesh: use }),
   
   // Animation methods
   setLevelLoadingState: (state) => set({ levelLoadingState: state }),
@@ -301,7 +348,6 @@ const useGameStore = create<GameState>((set, get) => ({
     });
     
     // Animation plus performante avec requestAnimationFrame
-    let startTime = performance.now();
     let lastTileTime = 0;
     let lastObstacleTime = 0;
     let tileIndex = 0;
@@ -338,7 +384,6 @@ const useGameStore = create<GameState>((set, get) => ({
         if (tileIndex >= totalTiles) {
           console.log('✅ All tiles visible, starting obstacles animation');
           set({ levelLoadingState: 'obstacles-appearing' });
-          startTime = currentTime; // Reset timer for obstacles
         }
       }
       

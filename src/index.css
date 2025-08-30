@@ -11,3 +11,12 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+/* Leva panel customization */
+[data-leva-root] {
+  width: 400px !important;
+}
+
+[data-leva-root] > div {
+  min-width: 380px !important;
+}

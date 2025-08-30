@@ -115,6 +115,11 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       const newPosition = currentPosition.clone().add(movement);
       newPosition.y = 0.5; // Keep player at fixed height
       
+      // Clamp position to grid boundaries (0 to gridSize-1)
+      const margin = 0.3; // Small margin to prevent getting stuck
+      newPosition.x = Math.max(-0.5 + margin, Math.min(grid[0].length - 0.5 - margin, newPosition.x));
+      newPosition.z = Math.max(-0.5 + margin, Math.min(grid.length - 0.5 - margin, newPosition.z));
+      
       const gridX = Math.floor(newPosition.x + 0.5);
       const gridZ = Math.floor(newPosition.z + 0.5);
       
@@ -126,8 +131,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         gridZ >= 0 && 
         gridZ < grid.length
       ) {
+        // Calculate actual movement after clamping
+        const actualMovement = newPosition.clone().sub(currentPosition);
         // Use velocity for smoother movement
-        const velocity = movement.clone().multiplyScalar(1 / delta);
+        const velocity = actualMovement.multiplyScalar(1 / delta);
         rigidBodyRef.current.setLinvel({ x: velocity.x, y: 0, z: velocity.z }, true);
         
         // Only update store position periodically to reduce updates

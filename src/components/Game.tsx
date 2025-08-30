@@ -11,6 +11,7 @@ import { UI } from './UI';
 import { GameOverScreen } from './GameOverScreen';
 import { Projectile } from './Projectile';
 import { DebrisManager } from './DebrisManager';
+import { NavMeshLevaDebug } from './NavMeshLevaDebug';
 import { getLevelConfig } from '../utils/levelConfig';
 
 export function Game() {
@@ -22,7 +23,12 @@ export function Game() {
     setPaused,
     isPaused,
     isGameOver,
-    setPlayerPosition
+    setPlayerPosition,
+    navMeshService,
+    initializeNavMesh,
+    grid,
+    obstacles,
+    levelLoadingState
   } = useGameStore();
 
   useEffect(() => {
@@ -33,6 +39,14 @@ export function Game() {
     const centerZ = Math.floor(levelConfig.gridHeight / 2);
     setPlayerPosition(new Vector3(centerX, 0.5, centerZ));
   }, [currentLevel, initLevel, setPlayerPosition]);
+
+  // Initialiser le NavMesh quand le terrain est prêt
+  useEffect(() => {
+    if (grid.length > 0 && obstacles.length >= 0 && levelLoadingState === 'complete' && !navMeshService) {
+      console.log('🎯 Initializing NavMesh...');
+      initializeNavMesh();
+    }
+  }, [grid, obstacles, levelLoadingState, navMeshService, initializeNavMesh]);
 
   useEffect(() => {
     const handleKeyPress = (e: KeyboardEvent) => {
@@ -75,6 +89,9 @@ export function Game() {
             <Projectile key={projectile.id} projectile={projectile} />
           ))}
         </Physics>
+        
+        {/* NavMesh Debug Visualization avec Leva */}
+        <NavMeshLevaDebug navMeshService={navMeshService} />
         
         <UI />
       </Canvas>
