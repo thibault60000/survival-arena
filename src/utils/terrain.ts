@@ -1,5 +1,3 @@
-import { ensureAccessibility } from './pathfinding';
-
 export interface TerrainConfig {
   width: number;
   height: number;
@@ -50,13 +48,9 @@ export function generateTerrain(config: TerrainConfig): {
     attempts++;
   }
   
-  const accessibleGrid = ensureAccessibility(grid);
-  
-  const finalObstacles = obstacles.filter(obs => !accessibleGrid[obs.z][obs.x]);
-  
   return {
-    grid: accessibleGrid,
-    obstacles: finalObstacles
+    grid: grid,
+    obstacles: obstacles
   };
 }
 

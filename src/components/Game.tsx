@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Physics, RapierRigidBody } from '@react-three/rapier';
 import { Vector3 } from 'three';
+import { Leva } from 'leva';
 import useGameStore from '../store/gameStore';
 import { Terrain } from './Terrain';
 import { Player } from './Player';
@@ -28,7 +29,8 @@ export function Game() {
     initializeNavMesh,
     grid,
     obstacles,
-    levelLoadingState
+    levelLoadingState,
+    debugMode
   } = useGameStore();
 
   useEffect(() => {
@@ -61,6 +63,9 @@ export function Game() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', backgroundColor: '#000' }}>
+      {/* Leva Panel - Outside of Canvas to avoid SVG conflicts */}
+      <Leva hidden={!debugMode} />
+      
       <Canvas shadows>
         <SmoothCamera target={playerRef} />
         
@@ -90,8 +95,8 @@ export function Game() {
           ))}
         </Physics>
         
-        {/* NavMesh Debug Visualization avec Leva */}
-        <NavMeshLevaDebug navMeshService={navMeshService} />
+        {/* NavMesh Debug Visualization - Only in debug mode */}
+        {debugMode && <NavMeshLevaDebug navMeshService={navMeshService} />}
         
         <UI />
       </Canvas>

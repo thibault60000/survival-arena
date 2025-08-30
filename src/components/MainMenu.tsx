@@ -3,9 +3,10 @@ import '../styles/MainMenu.css';
 
 interface MainMenuProps {
   onStart: () => void;
+  onDebugStart: () => void;
 }
 
-export function MainMenu({ onStart }: MainMenuProps) {
+export function MainMenu({ onStart, onDebugStart }: MainMenuProps) {
   return (
     <div className="main-menu">
       <div className="menu-background">
@@ -30,10 +31,20 @@ export function MainMenu({ onStart }: MainMenuProps) {
         <div className="menu-card">
           <div className="card-decoration"></div>
           
-          <button className="play-button" onClick={onStart}>
-            <span className="button-text">PLAY</span>
-            <div className="button-border"></div>
-          </button>
+          <div className="buttons-container">
+            <button className="play-button" onClick={onStart}>
+              <span className="button-text">PLAY</span>
+              <div className="button-border"></div>
+            </button>
+
+            <button className="debug-button" onClick={onDebugStart}>
+              <span className="button-text">DEBUG</span>
+              <div className="button-border"></div>
+              <div className="debug-indicator">
+                <span className="debug-icon">⚙</span>
+              </div>
+            </button>
+          </div>
 
           <div className="game-info">
             <div className="info-item">

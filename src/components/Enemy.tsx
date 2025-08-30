@@ -38,7 +38,7 @@ const AI_CONFIGS: Record<EnemyType['type'], AIConfig> = {
 export function Enemy({ enemy }: EnemyProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const meshRef = useRef<Mesh>(null);
-  const [ai] = useState(() => new EnemyAI([]));
+  const [ai] = useState(() => new EnemyAI());
   const { 
     playerPosition, 
     damagePlayer, 
@@ -50,12 +50,6 @@ export function Enemy({ enemy }: EnemyProps) {
     navMeshService,
     useNavMesh
   } = useGameStore();
-
-  useEffect(() => {
-    if (grid.length > 0) {
-      ai.updateGrid(grid);
-    }
-  }, [grid, ai]);
 
   // Activer NavMesh si disponible
   useEffect(() => {

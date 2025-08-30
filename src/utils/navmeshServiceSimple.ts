@@ -1,6 +1,14 @@
 import { Vector3, MeshBasicMaterial, Mesh, BufferGeometry, Float32BufferAttribute } from 'three';
-import { PathFinding } from './pathfinding';
 import { ObstacleData } from './terrain';
+
+interface Node {
+  x: number;
+  z: number;
+  f: number;
+  g: number;
+  h: number;
+  parent: Node | null;
+}
 
 export interface NavMeshAgent {
   id: number;
@@ -11,9 +19,8 @@ export interface NavMeshAgent {
   maxSpeed: number;
 }
 
-// Version simplifiée qui utilise le pathfinding existant mais avec une API NavMesh
+// Version simplifiée qui utilise un algorithme A* intégré avec une API NavMesh
 export class NavMeshService {
-  private pathfinding: PathFinding | null = null;
   private agents: Map<number, NavMeshAgent> = new Map();
   private nextAgentId: number = 0;
   private ready: boolean = false;
@@ -40,7 +47,6 @@ export class NavMeshService {
       
       this.navGrid = navGrid;
       this.obstacles = obstacles;
-      this.pathfinding = new PathFinding(navGrid);
       this.ready = true;
       console.log(`🗺️ NavMesh (Simple) generated successfully with ${obstacles.length} obstacles`);
       return true;
@@ -147,17 +153,116 @@ export class NavMeshService {
     return true;
   }
 
+  private heuristic(a: Node, b: Node): number {
+    return Math.sqrt(Math.pow(a.x - b.x, 2) + Math.pow(a.z - b.z, 2));
+  }
+
+  private getNeighbors(node: Node): Node[] {
+    const neighbors: Node[] = [];
+    const directions = [
+      { x: 0, z: 1 }, { x: 1, z: 0 }, { x: 0, z: -1 }, { x: -1, z: 0 },
+      { x: 1, z: 1 }, { x: -1, z: 1 }, { x: 1, z: -1 }, { x: -1, z: -1 }
+    ];
+
+    for (const dir of directions) {
+      const newX = node.x + dir.x;
+      const newZ = node.z + dir.z;
+
+      if (newX >= 0 && newX < this.navGrid[0].length && 
+          newZ >= 0 && newZ < this.navGrid.length && 
+          this.navGrid[newZ][newX]) {
+        neighbors.push({
+          x: newX, z: newZ, f: 0, g: 0, h: 0, parent: null
+        });
+      }
+    }
+    return neighbors;
+  }
+
   findPath(start: Vector3, end: Vector3): Vector3[] | null {
-    if (!this.pathfinding) return null;
+    if (!this.ready || this.navGrid.length === 0) return null;
 
     const startGrid = { x: Math.floor(start.x + 0.5), z: Math.floor(start.z + 0.5) };
     const endGrid = { x: Math.floor(end.x + 0.5), z: Math.floor(end.z + 0.5) };
 
-    const gridPath = this.pathfinding.findPath(startGrid, endGrid);
-    if (!gridPath) return null;
+    // Check bounds and walkability
+    if (startGrid.x < 0 || startGrid.x >= this.navGrid[0].length ||
+        startGrid.z < 0 || startGrid.z >= this.navGrid.length ||
+        endGrid.x < 0 || endGrid.x >= this.navGrid[0].length ||
+        endGrid.z < 0 || endGrid.z >= this.navGrid.length ||
+        !this.navGrid[startGrid.z][startGrid.x] ||
+        !this.navGrid[endGrid.z][endGrid.x]) {
+      return null;
+    }
 
-    // Convertir le path en Vector3
-    return gridPath.map(p => new Vector3(p.x, 0, p.z));
+    const openSet: Node[] = [];
+    const closedSet: Set<string> = new Set();
+
+    const startNode: Node = {
+      x: startGrid.x, z: startGrid.z, f: 0, g: 0, h: 0, parent: null
+    };
+
+    openSet.push(startNode);
+
+    while (openSet.length > 0) {
+      let currentIndex = 0;
+      let current = openSet[0];
+
+      for (let i = 1; i < openSet.length; i++) {
+        if (openSet[i].f < current.f) {
+          current = openSet[i];
+          currentIndex = i;
+        }
+      }
+
+      openSet.splice(currentIndex, 1);
+      closedSet.add(`${current.x},${current.z}`);
+
+      if (current.x === endGrid.x && current.z === endGrid.z) {
+        const path: Vector3[] = [];
+        let temp: Node | null = current;
+        while (temp) {
+          path.push(new Vector3(temp.x, 0, temp.z));
+          temp = temp.parent;
+        }
+        return path.reverse();
+      }
+
+      const neighbors = this.getNeighbors(current);
+
+      for (const neighbor of neighbors) {
+        const key = `${neighbor.x},${neighbor.z}`;
+        if (closedSet.has(key)) continue;
+
+        const isDiagonal = Math.abs(neighbor.x - current.x) === 1 && Math.abs(neighbor.z - current.z) === 1;
+        const tentativeG = current.g + (isDiagonal ? 1.414 : 1);
+
+        let isInOpenSet = false;
+        let openNode: Node | undefined;
+
+        for (const node of openSet) {
+          if (node.x === neighbor.x && node.z === neighbor.z) {
+            isInOpenSet = true;
+            openNode = node;
+            break;
+          }
+        }
+
+        if (!isInOpenSet) {
+          neighbor.g = tentativeG;
+          neighbor.h = this.heuristic(neighbor, { x: endGrid.x, z: endGrid.z, f: 0, g: 0, h: 0, parent: null });
+          neighbor.f = neighbor.g + neighbor.h;
+          neighbor.parent = current;
+          openSet.push(neighbor);
+        } else if (openNode && tentativeG < openNode.g) {
+          openNode.g = tentativeG;
+          openNode.f = openNode.g + openNode.h;
+          openNode.parent = current;
+        }
+      }
+    }
+
+    return null;
   }
 
   update(deltaTime: number): void {
@@ -193,12 +298,13 @@ export class NavMeshService {
   }
 
   isReady(): boolean {
-    return this.ready && this.pathfinding !== null;
+    return this.ready && this.navGrid.length > 0;
   }
 
   dispose(): void {
     this.agents.clear();
-    this.pathfinding = null;
+    this.navGrid = [];
+    this.obstacles = [];
     this.ready = false;
     console.log('🔄 NavMesh Service disposed');
   }

@@ -11,7 +11,8 @@
       "Bash(pnpm add:*)",
       "Bash(set PORT=3001)",
       "Bash(npx tsc:*)",
-      "Bash(del srcutilsnavmeshService.ts)"
+      "Bash(del srcutilsnavmeshService.ts)",
+      "Bash(del \"C:\\Users\\thiba\\survival-arena\\src\\utils\\pathfinding.ts\")"
     ],
     "deny": [],
     "ask": []

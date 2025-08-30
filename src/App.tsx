@@ -1,15 +1,27 @@
 import React, { useState } from 'react';
 import { Game } from './components/Game';
 import { MainMenu } from './components/MainMenu';
+import useGameStore from './store/gameStore';
 import './App.css';
 
 function App() {
   const [gameStarted, setGameStarted] = useState(false);
+  const { setDebugMode } = useGameStore();
+
+  const handleStart = () => {
+    setDebugMode(false);
+    setGameStarted(true);
+  };
+
+  const handleDebugStart = () => {
+    setDebugMode(true);
+    setGameStarted(true);
+  };
 
   return (
     <div className="App">
       {!gameStarted ? (
-        <MainMenu onStart={() => setGameStarted(true)} />
+        <MainMenu onStart={handleStart} onDebugStart={handleDebugStart} />
       ) : (
         <Game />
       )}

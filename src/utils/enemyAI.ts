@@ -1,5 +1,4 @@
 import { Vector3 } from 'three';
-import { PathFinding } from './pathfinding';
 import { NavMeshService } from './navmeshServiceSimple';
 
 export interface AIConfig {
@@ -11,23 +10,16 @@ export interface AIConfig {
 }
 
 export class EnemyAI {
-  private pathfinding: PathFinding;
   private navMeshService?: NavMeshService;
   private agentId?: number;
   private lastAttackTime: number = 0;
-  private currentPath: { x: number; z: number }[] | null = null;
   private navMeshPath: Vector3[] | null = null;
-  private pathIndex: number = 0;
   private navMeshPathIndex: number = 0;
   private lastPathRequest: number = 0;
   private pathRequestCooldown: number = 500; // ms
 
-  constructor(grid: boolean[][]) {
-    this.pathfinding = new PathFinding(grid);
-  }
-
-  updateGrid(grid: boolean[][]) {
-    this.pathfinding = new PathFinding(grid);
+  constructor() {
+    // NavMesh will be enabled later
   }
 
   enableNavMesh(navMeshService: NavMeshService, enemyPosition: Vector3): void {
@@ -60,16 +52,6 @@ export class EnemyAI {
     this.navMeshPath = null;
   }
 
-  private worldToGrid(position: Vector3): { x: number; z: number } {
-    return {
-      x: Math.floor(position.x + 0.5),
-      z: Math.floor(position.z + 0.5)
-    };
-  }
-
-  private gridToWorld(gridPos: { x: number; z: number }): Vector3 {
-    return new Vector3(gridPos.x, 0, gridPos.z);
-  }
 
   calculateNavMeshMovement(
     enemyPosition: Vector3,
@@ -140,66 +122,18 @@ export class EnemyAI {
     enemyPosition: Vector3,
     playerPosition: Vector3,
     config: AIConfig,
-    deltaTime: number,
-    gridBounds?: { width: number; height: number }
+    deltaTime: number
   ): {
     movement: Vector3;
     shouldAttack: boolean;
   } {
-    // Utiliser NavMesh si disponible et activé
-    if (config.useNavMesh && this.navMeshService && this.navMeshService.isReady()) {
+    // Always use NavMesh if available
+    if (this.navMeshService && this.navMeshService.isReady()) {
       return this.calculateNavMeshMovement(enemyPosition, playerPosition, config, deltaTime);
     }
 
-    // Sinon utiliser l'ancien système A*
-    const distance = enemyPosition.distanceTo(playerPosition);
-    
-    const shouldAttack = distance <= config.attackRange && 
-      Date.now() - this.lastAttackTime > config.attackCooldown;
-
-    if (shouldAttack) {
-      this.lastAttackTime = Date.now();
-    }
-
-    if (distance > config.detectionRange) {
-      return {
-        movement: new Vector3(0, 0, 0),
-        shouldAttack: false
-      };
-    }
-
-    const enemyGrid = this.worldToGrid(enemyPosition);
-    const playerGrid = this.worldToGrid(playerPosition);
-
-    if (!this.currentPath || this.pathIndex >= this.currentPath.length - 1) {
-      this.currentPath = this.pathfinding.findPath(enemyGrid, playerGrid);
-      this.pathIndex = 0;
-    }
-
-    if (!this.currentPath || this.currentPath.length === 0) {
-      const direction = playerPosition.clone().sub(enemyPosition).normalize();
-      return {
-        movement: direction.multiplyScalar(config.speed * deltaTime),
-        shouldAttack
-      };
-    }
-
-    const targetNode = this.currentPath[Math.min(this.pathIndex + 1, this.currentPath.length - 1)];
-    const targetWorld = this.gridToWorld(targetNode);
-    
-    const toTarget = targetWorld.clone().sub(enemyPosition);
-    const distanceToTarget = toTarget.length();
-
-    if (distanceToTarget < 0.3) {
-      this.pathIndex++;
-    }
-
-    const movement = toTarget.normalize().multiplyScalar(config.speed * deltaTime);
-
-    return {
-      movement,
-      shouldAttack
-    };
+    // Fallback to simple chase if NavMesh not ready
+    return this.simpleChase(enemyPosition, playerPosition, config, deltaTime);
   }
 
   simpleChase(

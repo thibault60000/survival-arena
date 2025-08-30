@@ -66,6 +66,9 @@ export interface GameState {
   navMeshService: NavMeshService | null;
   useNavMesh: boolean;
   
+  // Debug mode
+  debugMode: boolean;
+  
   setPlayerPosition: (position: Vector3) => void;
   damagePlayer: (damage: number) => void;
   addEnemy: (enemy: Enemy) => void;
@@ -96,6 +99,9 @@ export interface GameState {
   addVisibleObstacle: (obstacleKey: string) => void;
   setShowUI: (show: boolean) => void;
   startLevelAnimation: () => void;
+  
+  // Debug mode
+  setDebugMode: (debug: boolean) => void;
 }
 
 const useGameStore = create<GameState>((set, get) => ({
@@ -122,6 +128,9 @@ const useGameStore = create<GameState>((set, get) => ({
   // NavMesh
   navMeshService: null,
   useNavMesh: true, // Activé par défaut
+  
+  // Debug mode
+  debugMode: false,
 
   setPlayerPosition: (position) => set({ playerPosition: position }),
   
@@ -420,7 +429,9 @@ const useGameStore = create<GameState>((set, get) => ({
     };
     
     requestAnimationFrame(animate);
-  }
+  },
+  
+  setDebugMode: (debug) => set({ debugMode: debug })
 }));
 
 export default useGameStore;
