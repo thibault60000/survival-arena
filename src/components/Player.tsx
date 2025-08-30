@@ -5,6 +5,7 @@ import { Vector3, Mesh, Raycaster, Vector2 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import useGameStore from '../store/gameStore';
 import { RigidBody, RapierRigidBody } from '@react-three/rapier';
+import { playShootSound } from './AudioManager';
 
 const PLAYER_SPEED = 5;
 const PLAYER_RADIUS = 0.3;
@@ -94,9 +95,12 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         damage: 10
       });
       
-      // Trigger muzzle flash
+      // Trigger muzzle flash and sound
       setMuzzleFlash(true);
       setTimeout(() => setMuzzleFlash(false), 100); // Flash for 100ms
+      
+      // Play shoot sound
+      playShootSound();
     };
 
     window.addEventListener('keydown', handleKeyDown);

@@ -3,6 +3,7 @@ import { Vector3 } from 'three';
 import useGameStore from '../store/gameStore';
 import { getLevelConfig, getEnemyStats } from '../utils/levelConfig';
 import { Enemy } from './Enemy';
+import { playDebrisSound, playWaveStartSound } from './AudioManager';
 
 export function WaveManager() {
   const { 
@@ -63,6 +64,7 @@ export function WaveManager() {
         }
 
         waveTimeoutRef.current = setTimeout(() => {
+          playWaveStartSound(); // Play dramatic sound when wave begins
           spawnWave(wave);
           waveSpawnedRef.current = true;
         }, wave.delay);
@@ -136,8 +138,9 @@ export function WaveManager() {
       
       // Enemy just died
       if (previousHealth > 0 && enemy.health <= 0) {
-        // Create death debris
+        // Create death debris and play sound
         addDebris(enemy.position.clone(), enemy.color, 8, false);
+        playDebrisSound();
       }
       
       previousEnemyHealthRef.current.set(enemy.id, enemy.health);

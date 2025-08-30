@@ -4,6 +4,7 @@ import { Sphere } from '@react-three/drei';
 import { Mesh, Vector3 } from 'three';
 import { RigidBody, RapierRigidBody } from '@react-three/rapier';
 import useGameStore, { Projectile as ProjectileType } from '../store/gameStore';
+import { playDebrisSound } from './AudioManager';
 
 interface ProjectileProps {
   projectile: ProjectileType;
@@ -72,8 +73,9 @@ export function Projectile({ projectile }: ProjectileProps) {
       // Check if projectile is at enemy height and within hit radius
       const heightDiff = Math.abs(newPosition.y - enemy.position.y);
       if (distance < 0.6 && heightDiff < 1) {
-        // Create hit debris effect
+        // Create hit debris effect and play sound
         addDebris(enemy.position.clone(), enemy.color, 3, true);
+        playDebrisSound();
         damageEnemy(enemy.id, projectile.damage);
         removeProjectile(projectile.id);
         return;

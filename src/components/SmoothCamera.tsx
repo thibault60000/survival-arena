@@ -22,8 +22,8 @@ export function SmoothCamera({ target }: SmoothCameraProps) {
         return;
       }
       
-      // Camera follows with proper top-down offset
-      const cameraOffset = new Vector3(0, 15, 6);
+      // Camera follows with proper top-down offset - more inclined
+      const cameraOffset = new Vector3(0, 12, 10);
       const desiredCameraPosition = targetPosition.clone().add(cameraOffset);
       
       // Smooth camera movement

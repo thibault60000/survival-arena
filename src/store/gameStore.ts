@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { Vector3 } from 'three';
 import { NavMeshService } from '../utils/navmeshServiceSimple';
+import { playTileBuildSound, playObstacleBuildSound } from '../components/AudioManager';
 
 export interface Enemy {
   id: string;
@@ -387,6 +388,11 @@ const useGameStore = create<GameState>((set, get) => ({
           
           console.log(`🟦 Added ${tilesToAdd} tiles (${tileIndex}/${totalTiles})`);
           set({ visibleTiles: newTiles });
+          
+          // Play sound for tile construction (only once per batch)
+          if (tilesToAdd > 0) {
+            playTileBuildSound();
+          }
           lastTileTime = currentTime;
         }
         
@@ -407,6 +413,9 @@ const useGameStore = create<GameState>((set, get) => ({
           }
           
           set({ visibleObstacles: growingObstacles });
+          
+          // Play sound for obstacle construction
+          playObstacleBuildSound();
           
           console.log(`🟫 Growing obstacle ${obstacleIndex + 1}/${obstacles.length}`);
           obstacleIndex++;
