@@ -13,7 +13,6 @@ export function SmoothCamera({ target }: SmoothCameraProps) {
   
   useFrame((state) => {
     if (target.current) {
-      // Follow player mode - only when target exists
       let targetPosition: Vector3;
       if (target.current.translation) {
         const trans = target.current.translation();
@@ -22,14 +21,14 @@ export function SmoothCamera({ target }: SmoothCameraProps) {
         return;
       }
       
-      // Camera follows with proper top-down offset - more inclined
+      // La caméra suit avec un offset vue de dessus inclinée
       const cameraOffset = new Vector3(0, 12, 10);
       const desiredCameraPosition = targetPosition.clone().add(cameraOffset);
       
-      // Smooth camera movement
+      // Mouvement fluide de la caméra
       state.camera.position.lerp(desiredCameraPosition, 0.15);
       
-      // Smooth look at slightly ahead of player for better visibility
+      // Regarde légèrement devant le joueur pour une meilleure visibilité
       const lookAtOffset = new Vector3(0, 0, -1);
       const lookAtTarget = targetPosition.clone().add(lookAtOffset);
       currentLookAt.current.lerp(lookAtTarget, 0.15);

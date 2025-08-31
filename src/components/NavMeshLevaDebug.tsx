@@ -14,7 +14,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
   const meshRef = useRef<Mesh | null>(null);
   const { isPaused, isGameOver, enemies, playerPosition, obstacles, grid } = useGameStore();
 
-  // Interface Leva organisée en dossiers avec descriptions
   const controls = useControls('🎮 NavMesh Controls', {
     '🗺️ NavMesh Visualization': folder({
       showNavMesh: { 
@@ -57,13 +56,11 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
     })
   }, { collapsed: false });
 
-  // Mettre à jour le store avec l'état useNavMeshAI
   const { setUseNavMesh } = useGameStore();
   useEffect(() => {
     setUseNavMesh(controls.useNavMeshAI);
   }, [controls.useNavMeshAI, setUseNavMesh]);
 
-  // Créer/mettre à jour le mesh debug du navmesh
   useEffect(() => {
     if (!controls.showNavMesh || !navMeshService || !navMeshService.isReady()) {
       if (meshRef.current && groupRef.current) {
@@ -82,7 +79,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
     const group = groupRef.current;
     if (!group) return;
 
-    // Retirer l'ancien mesh si il existe
     if (meshRef.current) {
       group.remove(meshRef.current);
       meshRef.current.geometry.dispose();
@@ -93,7 +89,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
       }
     }
 
-    // Créer le nouveau mesh
     const mesh = navMeshService.createDebugMesh();
     if (mesh && mesh.material && 'color' in mesh.material && 'opacity' in mesh.material) {
       (mesh.material as any).color.set(controls.navMeshColor);
@@ -117,14 +112,12 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
     };
   }, [navMeshService, controls.showNavMesh, controls.navMeshOpacity, controls.navMeshColor]);
 
-  // Mettre à jour le service à chaque frame
   useFrame((state, deltaTime) => {
     if (isPaused || isGameOver || !navMeshService) return;
     navMeshService.update(deltaTime);
   });
 
 
-  // Visualiser les obstacles 3D
   const obstacleVisualization = React.useMemo(() => {
     if (!controls.showObstacles) return [];
 
@@ -144,7 +137,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
     ));
   }, [obstacles, controls.showObstacles]);
 
-  // Visualiser les murs invisibles
   const wallVisualization = React.useMemo(() => {
     if (!controls.showWalls) return [];
 
@@ -154,7 +146,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
     const WALL_THICKNESS = 0.5;
 
     return [
-      // North wall
       <mesh
         key="wall-north"
         position={[gridWidth / 2 - 0.5, WALL_HEIGHT / 2, -1 - WALL_THICKNESS / 2]}
@@ -162,7 +153,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
         <boxGeometry args={[gridWidth + 2, WALL_HEIGHT, WALL_THICKNESS]} />
         <meshBasicMaterial color="#0000ff" transparent opacity={0.2} wireframe />
       </mesh>,
-      // South wall
       <mesh
         key="wall-south"
         position={[gridWidth / 2 - 0.5, WALL_HEIGHT / 2, gridHeight + WALL_THICKNESS / 2]}
@@ -170,7 +160,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
         <boxGeometry args={[gridWidth + 2, WALL_HEIGHT, WALL_THICKNESS]} />
         <meshBasicMaterial color="#0000ff" transparent opacity={0.2} wireframe />
       </mesh>,
-      // West wall
       <mesh
         key="wall-west"
         position={[-1 - WALL_THICKNESS / 2, WALL_HEIGHT / 2, gridHeight / 2 - 0.5]}
@@ -178,7 +167,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
         <boxGeometry args={[WALL_THICKNESS, WALL_HEIGHT, gridHeight + 2]} />
         <meshBasicMaterial color="#0000ff" transparent opacity={0.2} wireframe />
       </mesh>,
-      // East wall
       <mesh
         key="wall-east"
         position={[gridWidth + WALL_THICKNESS / 2, WALL_HEIGHT / 2, gridHeight / 2 - 0.5]}
@@ -190,19 +178,16 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
   }, [grid, controls.showWalls]);
 
 
-  // Visualiser les chemins des ennemis en temps réel
   const enemyPaths = React.useMemo(() => {
     if (!controls.showEnemyPaths || !navMeshService) return [];
 
     return enemies.map(enemy => {
-      // Calculer le chemin de l'ennemi vers le joueur en temps réel
       const path = navMeshService.findPath(enemy.position, playerPosition);
       
       if (!path || path.length < 2) return null;
 
       const pathElements = [];
       
-      // Créer des segments de ligne entre chaque point du chemin
       for (let i = 0; i < path.length - 1; i++) {
         const start = path[i];
         const end = path[i + 1];
@@ -226,7 +211,6 @@ export function NavMeshLevaDebug({ navMeshService }: NavMeshLevaDebugProps) {
         );
       }
       
-      // Ajouter des points sur chaque waypoint
       path.forEach((point, index) => {
         pathElements.push(
           <mesh key={`waypoint-${enemy.id}-${index}`} position={[point.x, 0.25, point.z]}>

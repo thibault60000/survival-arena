@@ -40,7 +40,7 @@ export function Game() {
     initLevel(levelConfig);
   }, [currentLevel, initLevel]);
 
-  // Initialiser le NavMesh quand le terrain est prêt
+  // Initialisation du NavMesh une fois le terrain généré
   useEffect(() => {
     if (grid.length > 0 && obstacles.length >= 0 && levelLoadingState === 'complete' && !navMeshService) {
       console.log('🎯 Initializing NavMesh...');
@@ -61,7 +61,6 @@ export function Game() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', backgroundColor: '#000' }}>
-      {/* Leva Panel - Outside of Canvas to avoid SVG conflicts */}
       <Leva hidden={!debugMode} />
       
       <Canvas shadows>
@@ -93,10 +92,10 @@ export function Game() {
           ))}
         </Physics>
         
-        {/* NavMesh Debug Visualization - Only in debug mode */}
+        {/* Visualisation du NavMesh en mode debug */}
         {debugMode && <NavMeshLevaDebug navMeshService={navMeshService} />}
         
-        {/* Teleport Effect */}
+        {/* Effet de téléportation entre les niveaux */}
         {isTeleporting && teleportFromPosition && (
           <TeleportEffect 
             position={teleportFromPosition} 
@@ -113,7 +112,7 @@ export function Game() {
         <UI />
       </Canvas>
       
-      {/* Game Over Screen - Outside of Canvas for better control */}
+      {/* Écran de game over */}
       {isGameOver && <GameOverScreen />}
     </div>
   );

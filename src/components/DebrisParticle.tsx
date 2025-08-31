@@ -16,7 +16,7 @@ export function DebrisParticle({ debris }: DebrisParticleProps) {
       type="dynamic"
       position={[debris.position.x, debris.position.y, debris.position.z]}
       linearVelocity={[debris.velocity.x, debris.velocity.y, debris.velocity.z]}
-      sensor // Non-tangible, passes through everything
+      sensor
       gravityScale={1}
     >
       <Box args={[debris.scale, debris.scale, debris.scale]}>
@@ -25,7 +25,7 @@ export function DebrisParticle({ debris }: DebrisParticleProps) {
           emissive={debris.color}
           emissiveIntensity={0.3}
           transparent
-          opacity={Math.min(1, debris.lifetime * 2)} // Fade out
+          opacity={Math.min(1, debris.lifetime * 2)}
         />
       </Box>
     </RigidBody>

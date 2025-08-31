@@ -63,17 +63,15 @@ export function Projectile({ projectile }: ProjectileProps) {
       return;
     }
 
-    // Check collision with enemies
+    // Vérifie les collisions avec les ennemis
     for (const enemy of enemies) {
-      // Calculate distance only in XZ plane for better collision
+      // Calcul de distance uniquement sur le plan XZ pour une meilleure collision
       const enemyPos2D = new Vector3(enemy.position.x, 0, enemy.position.z);
       const projectilePos2D = new Vector3(newPosition.x, 0, newPosition.z);
       const distance = enemyPos2D.distanceTo(projectilePos2D);
       
-      // Check if projectile is at enemy height and within hit radius
       const heightDiff = Math.abs(newPosition.y - enemy.position.y);
       if (distance < 0.6 && heightDiff < 1) {
-        // Create hit debris effect and play sound
         addDebris(enemy.position.clone(), enemy.color, 3, true);
         playDebrisSound();
         damageEnemy(enemy.id, projectile.damage);

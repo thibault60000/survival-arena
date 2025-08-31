@@ -13,7 +13,7 @@ export function NavMeshDebug({ navMeshService, enabled = true }: NavMeshDebugPro
   const groupRef = useRef<Group>(null);
   const { isPaused, isGameOver } = useGameStore();
 
-  // Créer le mesh debug quand le service navmesh est prêt
+  // Crée le mesh de debug quand le service navmesh est prêt
   useEffect(() => {
     if (!enabled || !navMeshService || !navMeshService.isReady()) {
       return;
@@ -22,7 +22,6 @@ export function NavMeshDebug({ navMeshService, enabled = true }: NavMeshDebugPro
     const group = groupRef.current;
     if (!group) return;
 
-    // Créer le mesh debug pour visualiser le navmesh
     const mesh = navMeshService.createDebugMesh();
     if (mesh) {
       group.add(mesh);
@@ -30,7 +29,6 @@ export function NavMeshDebug({ navMeshService, enabled = true }: NavMeshDebugPro
     }
 
     return () => {
-      // Cleanup
       if (mesh && group) {
         group.remove(mesh);
         mesh.geometry.dispose();
@@ -43,11 +41,8 @@ export function NavMeshDebug({ navMeshService, enabled = true }: NavMeshDebugPro
     };
   }, [navMeshService, enabled]);
 
-  // Mettre à jour le service à chaque frame
   useFrame((state, deltaTime) => {
     if (isPaused || isGameOver || !enabled || !navMeshService) return;
-
-    // Mettre à jour le service navmesh
     navMeshService.update(deltaTime);
   });
 
@@ -57,12 +52,12 @@ export function NavMeshDebug({ navMeshService, enabled = true }: NavMeshDebugPro
 
   return (
     <group ref={groupRef}>
-      {/* Les helpers sont ajoutés dynamiquement au group */}
+      {/* Helpers ajoutés dynamiquement */}
     </group>
   );
 }
 
-// Composant de contrôle debug pour l'interface
+// Contrôles debug pour l'interface
 interface NavMeshDebugControlsProps {
   enabled: boolean;
   onToggle: (enabled: boolean) => void;

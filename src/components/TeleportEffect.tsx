@@ -14,12 +14,12 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
   const startTime = useRef<number>(Date.now());
   
   const { scale, opacity } = useSpring({
-    scale: isActive ? 1.5 : 0.1, // Réduit de 3 à 1.5
-    opacity: isActive ? 0.4 : 0, // Réduit de 0.8 à 0.4 pour plus de discrétion
-    config: { tension: 400, friction: 30 }, // Animation encore plus rapide
+    scale: isActive ? 1.5 : 0.1,
+    opacity: isActive ? 0.4 : 0,
+    config: { tension: 400, friction: 30 },
     onRest: () => {
       if (isActive && onComplete) {
-        setTimeout(() => onComplete(), 50); // Délai encore plus réduit
+        setTimeout(() => onComplete(), 50);
       }
     }
   });
@@ -29,7 +29,7 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
     
     const elapsed = (Date.now() - startTime.current) / 1000;
     
-    // Rotation effect
+    // Effet de rotation
     meshRef.current.rotation.y = elapsed * 4;
     meshRef.current.rotation.x = Math.sin(elapsed * 3) * 0.3;
   });
@@ -44,7 +44,7 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
 
   return (
     <group position={[position.x, position.y + 0.5, position.z]}>
-      {/* Main teleport ring - plus petit */}
+      {/* Anneau de téléportation principal */}
       <animated.mesh ref={meshRef} scale={scale}>
         <torusGeometry args={[0.6, 0.05, 8, 24]} />
         <animated.meshBasicMaterial 
@@ -54,7 +54,7 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
         />
       </animated.mesh>
       
-      {/* Inner glow ring - plus discret */}
+      {/* Anneau lumineux interne */}
       <animated.mesh scale={scale.to(s => s * 0.8)}>
         <torusGeometry args={[0.6, 0.02, 8, 16]} />
         <animated.meshBasicMaterial 
@@ -64,7 +64,7 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
         />
       </animated.mesh>
 
-      {/* Particle-like effects - moins nombreuses et plus petites */}
+      {/* Effets de particules */}
       {Array.from({ length: 6 }).map((_, i) => {
         const angle = (i / 6) * Math.PI * 2;
         const radius = 1;
@@ -88,7 +88,7 @@ export function TeleportEffect({ position, isActive, onComplete }: TeleportEffec
         );
       })}
 
-      {/* Energy beam effect - plus discret */}
+      {/* Faisceau d'énergie */}
       <animated.mesh scale={scale.to(s => [s * 0.05, s * 0.6, s * 0.05])}>
         <cylinderGeometry args={[0.3, 0.3, 2, 8]} />
         <animated.meshBasicMaterial 

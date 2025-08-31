@@ -1,46 +1,178 @@
-# Getting Started with Create React App
+# Survival Arena
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Un jeu de survie 3D en vue isométrique développé avec React, Three.js et React Three Fiber. Le joueur doit survivre à des vagues d'ennemis dans des arènes générées procéduralement.
 
-## Available Scripts
+## 🎮 Principe du jeu
 
-In the project directory, you can run:
+Le joueur contrôle un cube bleu qui doit survivre à des vagues successives d'ennemis dans une arène parsemée d'obstacles. Chaque niveau devient progressivement plus difficile avec plus d'ennemis et des configurations de terrain différentes.
 
-### `npm start`
+### Contrôles
+- **ZQSD** : Déplacement du joueur
+- **Clic gauche** : Tir dans la direction du curseur
+- **P** : Pause
+- **R** : Recommencer (après game over)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+### Types d'ennemis
+- **Basique** (rouge) : Ennemi standard, équilibré
+- **Rapide** (jaune) : Vitesse élevée, peu de vie
+- **Tank** (violet) : Lent mais très résistant
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## 🚀 Installation et lancement
 
-### `npm test`
+### Prérequis
+- Node.js (v16+)
+- pnpm ou npm
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### Installation
+```bash
+# Cloner le projet
+git clone [url-du-repo]
+cd survival-arena
 
-### `npm run build`
+# Installer les dépendances
+pnpm install
+# ou
+npm install
+```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### Développement
+```bash
+# Lancer le serveur de développement
+npm run dev
+# ou
+npm start
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+# Le jeu sera accessible sur http://localhost:3000
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+### Production
+```bash
+# Créer un build optimisé
+npm run build
 
-### `npm run eject`
+# Le build sera dans le dossier /build
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+## 🏗️ Architecture technique
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Génération de la grille
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+Le terrain est généré procéduralement à chaque niveau :
+- **Grille de base** : Taille variable selon le niveau (10x10 à 20x20)
+- **Tuiles** : Apparaissent avec une animation en cascade du coin supérieur gauche
+- **Obstacles** : Placement aléatoire avec différentes hauteurs (1 à 3 unités)
+- **Zone de spawn** : Le joueur apparaît dans une zone sûre sans obstacles
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+### Système de déplacement
 
-## Learn More
+Le joueur utilise le moteur physique Rapier pour un mouvement réaliste :
+- **Vitesse** : 5 unités/seconde
+- **Collision** : Détection automatique avec les bords et obstacles
+- **Physique** : Corps rigide dynamique avec friction et amortissement
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+### Système de tir
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+- **Cadence** : 200ms entre chaque tir
+- **Vitesse projectile** : 20 unités/seconde
+- **Dégâts** : 34 points (3 tirs pour tuer un ennemi basique)
+- **Trajectoire** : Ligne droite vers la position du curseur
+- **Collision** : Destruction au contact des ennemis ou après 2 secondes
+
+### Navigation des ennemis (NavMesh)
+
+Le système utilise Recast Navigation pour le pathfinding :
+1. **Génération du NavMesh** : Création automatique basée sur la grille et les obstacles
+2. **Pathfinding** : Calcul du chemin optimal vers le joueur
+3. **Fallback** : Si le pathfinding échoue, mouvement direct vers le joueur
+4. **Mise à jour** : Recalcul du chemin toutes les 500ms
+5. **Évitement** : Les ennemis contournent automatiquement les obstacles
+
+### Système audio
+
+L'AudioManager gère tous les effets sonores :
+- **Sons de construction** : Tuiles et obstacles lors de la génération
+- **Sons de combat** : Tirs, impacts, dégâts
+- **Musique** : Ambiance de fond en boucle
+- **Effets spéciaux** : Téléportation entre niveaux, game over
+- **Optimisation** : Pool d'instances audio pour éviter les ralentissements
+
+### Système de niveaux et vagues
+
+#### Progression des niveaux
+- **Niveau 1** : 10x10, 3 obstacles, 3 vagues
+- **Niveau 2** : 12x12, 5 obstacles, 4 vagues
+- **Niveau 3+** : Augmentation progressive de la difficulté
+
+#### Système de vagues
+Chaque niveau contient plusieurs vagues d'ennemis :
+1. **Spawn progressif** : Les ennemis apparaissent avec un délai
+2. **Composition variable** : Mix d'ennemis basiques, rapides et tanks
+3. **Difficulté croissante** : Plus d'ennemis à chaque vague
+4. **Transition** : Téléportation avec effet visuel entre les niveaux
+
+### Effets visuels
+
+- **Particules de débris** : Explosion de cubes colorés lors des impacts
+- **Animation de téléportation** : Effet de spirale lors du changement de niveau
+- **Trails de projectiles** : Traînée visuelle derrière les balles
+- **Animation de spawn** : Les ennemis apparaissent avec un effet de scale
+- **Feedback visuel** : Flash rouge lors des dégâts au joueur
+
+## 🛠️ Technologies utilisées
+
+- **React** : Framework UI
+- **Three.js** : Moteur de rendu 3D
+- **React Three Fiber** : Intégration React de Three.js
+- **Rapier** : Moteur physique
+- **Zustand** : Gestion d'état global
+- **Recast Navigation** : Pathfinding et navigation mesh
+- **React Spring** : Animations fluides
+- **Leva** : Interface de debug (mode développeur)
+
+## 🐛 Mode Debug
+
+Accessible depuis le menu principal, permet de :
+- Visualiser le NavMesh
+- Ajuster les paramètres de génération
+- Modifier la vitesse du jeu
+- Afficher les statistiques de performance
+- Tester différentes configurations
+
+## 📝 Structure du projet
+
+```
+src/
+├── components/         # Composants React/Three.js
+│   ├── Player.tsx     # Logique du joueur
+│   ├── Enemy.tsx      # IA et comportement des ennemis
+│   ├── Terrain.tsx    # Génération du terrain
+│   ├── WaveManager.tsx # Gestion des vagues
+│   └── ...
+├── store/             # État global (Zustand)
+│   └── gameStore.ts   # Store principal du jeu
+├── utils/             # Utilitaires
+│   ├── enemyAI.ts     # Logique IA des ennemis
+│   ├── levelConfig.ts # Configuration des niveaux
+│   ├── navmeshServiceSimple.ts # Service de navigation
+│   └── terrain.ts     # Génération procédurale
+└── styles/            # Styles CSS
+```
+
+## 🎯 Fonctionnalités clés
+
+- Génération procédurale de niveaux
+- Pathfinding intelligent avec NavMesh
+- Système de particules optimisé
+- Sons spatialisés et musique dynamique
+- Difficulté progressive
+- Animations fluides avec React Spring
+- Mode debug complet avec Leva
+- Sauvegarde du score maximum (localStorage)
+
+## 📦 Build et déploiement
+
+Le projet utilise Create React App pour la configuration webpack. Le build de production :
+- Minifie et optimise le code
+- Bundle tous les assets
+- Génère des sourcemaps
+- Prêt pour déploiement sur n'importe quel serveur statique

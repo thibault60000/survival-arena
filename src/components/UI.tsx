@@ -20,12 +20,12 @@ export function UI() {
   } = useGameStore();
 
   const [showWaveAnnouncement, setShowWaveAnnouncement] = useState(false);
-  const [lastWave, setLastWave] = useState(-1); // Start at -1 so wave 0 triggers announcement
+  const [lastWave, setLastWave] = useState(-1);
   const [showControls, setShowControls] = useState(true);
 
   const healthPercentage = (playerHealth / playerMaxHealth) * 100;
 
-  // Animation for UI elements - show when obstacles start appearing
+  // Affiche l'UI quand les obstacles commencent à apparaître
   const shouldShowUI = showUI && (levelLoadingState === 'obstacles-appearing' || levelLoadingState === 'complete');
   
   const statsAnimation = useSpring({
@@ -48,16 +48,13 @@ export function UI() {
     }
   }, [currentWave, lastWave, levelLoadingState]);
 
-  // Debug log
-  console.log('UI Debug:', { isGameOver, showUI });
 
-  // In-game HUD (hidden when game is over)
   if (!isGameOver) {
     return (
       <>
         <Html fullscreen>
           <div className="game-hud">
-            {/* Stats Panel */}
+            {/* Panneau des stats */}
             <animated.div className="stats-panel" style={statsAnimation}>
               <div className="stats-grid">
                 <div className="stat-item">
@@ -90,7 +87,7 @@ export function UI() {
               </div>
             </animated.div>
 
-            {/* Controls Hint - Can be toggled */}
+            {/* Aide aux contrôles */}
             {showControls && (
               <animated.div className="controls-hint" style={controlsAnimation}>
               <div className="controls-hint-item">
@@ -120,7 +117,7 @@ export function UI() {
             </animated.div>
           )}
 
-          {/* Show controls button when hidden */}
+          {/* Bouton pour afficher les contrôles */}
           {!showControls && (
             <animated.div 
               style={{
@@ -143,10 +140,10 @@ export function UI() {
             </animated.div>
           )}
 
-            {/* Pause Menu */}
+            {/* Menu pause */}
             {isPaused && (
               <>
-                {/* Dark overlay for pause */}
+                {/* Overlay sombre pour la pause */}
                 <div 
                   style={{
                     position: 'fixed',
@@ -180,7 +177,7 @@ export function UI() {
               </>
             )}
 
-            {/* Wave Announcement */}
+            {/* Annonce de vague */}
             {showWaveAnnouncement && (
               <div className="wave-announcement">
                 <h2 className="wave-text">
@@ -194,6 +191,5 @@ export function UI() {
     );
   }
 
-  // Game Over Screen is now handled outside the canvas
   return null;
 }

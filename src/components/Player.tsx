@@ -41,7 +41,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
   const [playerRotation, setPlayerRotation] = useState(0);
   const [muzzleFlash, setMuzzleFlash] = useState(false);
   
-  // Function to calculate consistent muzzle position
+  // Calcul de la position du canon pour les projectiles et le laser
   const getMuzzleWorldPosition = (currentPos: Vector3, rotation: number) => {
     const muzzleOffset = new Vector3(0.4, PLAYER_HEIGHT / 2 + 0.05, 0.6);
     muzzleOffset.applyAxisAngle(new Vector3(0, 1, 0), rotation);
@@ -83,7 +83,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       const projectileId = `projectile-${Date.now()}-${Math.random()}`;
       const velocity = aimDirection.clone().multiplyScalar(20);
       
-      // Use current rigid body position for projectile consistency
+      // Position cohérente du projectile depuis le corps physique
       const currentTranslation = rigidBodyRef.current.translation();
       const currentPos = new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z);
       const projectileStartPos = getMuzzleWorldPosition(currentPos, playerRotation);
@@ -95,11 +95,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         damage: 10
       });
       
-      // Trigger muzzle flash and sound
+      // Déclenchement du flash et du son
       setMuzzleFlash(true);
-      setTimeout(() => setMuzzleFlash(false), 100); // Flash for 100ms
+      setTimeout(() => setMuzzleFlash(false), 100);
       
-      // Play shoot sound
       playShootSound();
     };
 
@@ -114,13 +113,12 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState, playerRotation]);
 
   useFrame((state, delta) => {
-    if (isGameOver || isPaused || !rigidBodyRef.current) return; // Enlever le check levelLoadingState pour le débogage
+    if (isGameOver || isPaused || !rigidBodyRef.current) return;
 
-    // Get current position from rigid body for smooth movement
+    // Récupération de la position actuelle depuis le corps physique
     const currentTranslation = rigidBodyRef.current.translation();
     const currentPosition = new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z);
 
@@ -134,10 +132,10 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       movement.normalize().multiplyScalar(PLAYER_SPEED * delta);
       
       const newPosition = currentPosition.clone().add(movement);
-      newPosition.y = 0.5; // Keep player at fixed height
+      newPosition.y = 0.5; // Hauteur fixe du joueur
       
-      // Clamp position to grid boundaries (0 to gridSize-1)
-      const margin = 0.3; // Small margin to prevent getting stuck
+      // Limitation aux bordures de la grille avec une marge pour éviter de se bloquer
+      const margin = 0.3;
       newPosition.x = Math.max(-0.5 + margin, Math.min(grid[0].length - 0.5 - margin, newPosition.x));
       newPosition.z = Math.max(-0.5 + margin, Math.min(grid.length - 0.5 - margin, newPosition.z));
       
@@ -152,21 +150,20 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         gridZ >= 0 && 
         gridZ < grid.length
       ) {
-        // Calculate actual movement after clamping
+        // Calcul du mouvement effectif et application de la vélocité
         const actualMovement = newPosition.clone().sub(currentPosition);
-        // Use velocity for smoother movement
         const velocity = actualMovement.multiplyScalar(1 / delta);
         rigidBodyRef.current.setLinvel({ x: velocity.x, y: 0, z: velocity.z }, true);
         
-        // Only update store position periodically to reduce updates
+        // Mise à jour périodique de la position dans le store (optimisation)
         const now = Date.now();
-        if (now - lastUpdateRef.current > 100) { // Update every 100ms
+        if (now - lastUpdateRef.current > 100) {
           setPlayerPosition(currentPosition);
           lastUpdateRef.current = now;
         }
       }
     } else {
-      // Stop movement when no keys pressed
+      // Arrêt du mouvement si aucune touche n'est pressée
       rigidBodyRef.current.setLinvel({ x: 0, y: 0, z: 0 }, true);
     }
 
@@ -187,7 +184,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         direction.y = 0;
         setAimDirection(direction);
         
-        // Calculate player rotation based on aim direction
+        // Rotation du joueur selon la direction de visée
         const rotation = Math.atan2(direction.x, direction.z);
         setPlayerRotation(rotation);
       }
@@ -207,25 +204,22 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         angularDamping={5}
         enabledRotations={[false, false, false]}
       >
-        {/* Rectangular collider for physics */}
         <Box args={[0.6, PLAYER_HEIGHT, 0.4]} position={[0, PLAYER_HEIGHT / 2, 0]} visible={false} />
         <animated.group 
           scale={spawnAnimation.scale}
           position-y={spawnAnimation.positionY}
           rotation-y={playerRotation}
         >
-          {/* Player body as capsule with more subdivisions */}
           <Capsule
             ref={meshRef}
             args={[PLAYER_RADIUS, PLAYER_HEIGHT - 2 * PLAYER_RADIUS, 4, 16]}
             position={[0, PLAYER_HEIGHT / 2, 0]}
           >
-            <animated.meshStandardMaterial color="#00ff00" transparent opacity={spawnAnimation.opacity} />
+            <animated.meshStandardMaterial color="#ffff00" transparent opacity={spawnAnimation.opacity} />
           </Capsule>
           
-          {/* Weapon group - positioned to the right of the player */}
+          {/* Arme positionnée à droite du joueur */}
           <group position={[0.4, PLAYER_HEIGHT / 2, 0.1]}>
-            {/* Weapon handle */}
             <Box
               args={[0.08, 0.25, 0.12]}
               position={[0, -0.05, -0.15]}
@@ -233,7 +227,6 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
               <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
             </Box>
             
-            {/* Main body/receiver */}
             <Box
               args={[0.12, 0.15, 0.4]}
               position={[0, 0.02, 0]}
@@ -241,7 +234,6 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
               <animated.meshStandardMaterial color="#444444" transparent opacity={spawnAnimation.opacity} />
             </Box>
             
-            {/* Barrel */}
             <Box
               args={[0.06, 0.06, 0.5]}
               position={[0, 0.05, 0.25]}
@@ -249,7 +241,6 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
               <animated.meshStandardMaterial color="#555555" transparent opacity={spawnAnimation.opacity} />
             </Box>
             
-            {/* Stock/butt */}
             <Box
               args={[0.08, 0.12, 0.2]}
               position={[0, 0, -0.35]}
@@ -257,7 +248,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
               <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
             </Box>
             
-            {/* Muzzle flash effect */}
+            {/* Effet de flash au tir */}
             {muzzleFlash && (
               <group position={[0, 0.05, 0.5]}>
                 <mesh>
@@ -282,7 +273,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
             )}
           </group>
 
-          {/* Player Health Bar - Hidden when game over */}
+          {/* Barre de vie au-dessus du joueur */}
           {!isGameOver && (
             <Html
               position={[0, 1.8, 0]}
@@ -348,7 +339,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       </RigidBody>
 
       {(() => {
-        // Use current rigid body position for laser consistency
+        // Ligne de visée laser depuis la position actuelle
         const currentTranslation = rigidBodyRef.current?.translation();
         const currentPos = currentTranslation ? 
           new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z) : 
