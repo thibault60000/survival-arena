@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Cylinder, Html } from '@react-three/drei';
+import { Capsule, Html } from '@react-three/drei';
 import { Mesh, Vector3 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import { RigidBody, RapierRigidBody, CuboidCollider } from '@react-three/rapier';
@@ -35,10 +35,26 @@ const AI_CONFIGS: Record<EnemyType['type'], AIConfig> = {
   }
 };
 
+// Fonction pour éclaircir une couleur hex
+const lightenColor = (color: string, amount: number = 0.4): string => {
+  const hex = color.replace('#', '');
+  const r = parseInt(hex.substring(0, 2), 16);
+  const g = parseInt(hex.substring(2, 4), 16);
+  const b = parseInt(hex.substring(4, 6), 16);
+  
+  const newR = Math.min(255, Math.floor(r + (255 - r) * amount));
+  const newG = Math.min(255, Math.floor(g + (255 - g) * amount));
+  const newB = Math.min(255, Math.floor(b + (255 - b) * amount));
+  
+  return `#${newR.toString(16).padStart(2, '0')}${newG.toString(16).padStart(2, '0')}${newB.toString(16).padStart(2, '0')}`;
+};
+
 export function Enemy({ enemy }: EnemyProps) {
   const rigidBodyRef = useRef<RapierRigidBody>(null);
   const meshRef = useRef<Mesh>(null);
   const [ai] = useState(() => new EnemyAI());
+  const [isFlashing, setIsFlashing] = useState(false);
+  const previousHealthRef = useRef(enemy.health);
   const { 
     playerPosition, 
     damagePlayer, 
@@ -72,6 +88,16 @@ export function Enemy({ enemy }: EnemyProps) {
       removeEnemy(enemy.id);
     }
   }, [enemy.health, enemy.id, removeEnemy]);
+
+  // Flash effect quand l'ennemi reçoit des dégâts
+  useEffect(() => {
+    if (enemy.health < previousHealthRef.current) {
+      setIsFlashing(true);
+      const timer = setTimeout(() => setIsFlashing(false), 150);
+      return () => clearTimeout(timer);
+    }
+    previousHealthRef.current = enemy.health;
+  }, [enemy.health]);
 
   useFrame((state, delta) => {
     if (isPaused || isGameOver || !rigidBodyRef.current) return;
@@ -170,16 +196,22 @@ export function Enemy({ enemy }: EnemyProps) {
       position={[enemy.position.x, enemy.position.y, enemy.position.z]}
       lockRotations
     >
-      <CuboidCollider args={[0.3, 0.5, 0.3]} position={[0, 0.5, 0]} />
+      <CuboidCollider args={[0.4, 0.5, 0.4]} position={[0, 0.5, 0]} />
       
       <animated.group scale={disappearAnimation.scale}>
-        <Cylinder
+        <Capsule
           ref={meshRef}
-          args={[0.3, 0.3, 1, 8]}
+          args={[0.3, 0.7, 4, 8]}
           position={[0, 0.5, 0]}
         >
-          <animated.meshStandardMaterial color={enemy.color} transparent opacity={disappearAnimation.opacity} />
-        </Cylinder>
+          <animated.meshStandardMaterial 
+            color={isFlashing ? lightenColor(enemy.color, 0.4) : enemy.color}
+            emissive={isFlashing ? enemy.color : '#000000'}
+            emissiveIntensity={isFlashing ? 0.1 : 0}
+            transparent 
+            opacity={disappearAnimation.opacity} 
+          />
+        </Capsule>
 
 
         {/* Barre de vie de l'ennemi */}

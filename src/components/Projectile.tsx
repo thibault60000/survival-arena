@@ -72,7 +72,13 @@ export function Projectile({ projectile }: ProjectileProps) {
       
       const heightDiff = Math.abs(newPosition.y - enemy.position.y);
       if (distance < 0.6 && heightDiff < 1) {
-        addDebris(enemy.position.clone(), enemy.color, 3, true);
+        // Effet d'impact plus spectaculaire avec plus de débris
+        addDebris(enemy.position.clone(), enemy.color, 8, true);
+        // Débris blancs pour l'effet d'impact
+        addDebris(enemy.position.clone(), '#ffffff', 5, true);
+        // Débris jaunes pour l'explosion
+        addDebris(enemy.position.clone(), '#ffff00', 4, true);
+        
         playDebrisSound();
         damageEnemy(enemy.id, projectile.damage);
         removeProjectile(projectile.id);

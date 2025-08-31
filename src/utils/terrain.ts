@@ -81,28 +81,37 @@ function getNeoBrutalistColorByName(colorName: string) {
 }
 
 export function getObstacleColor(height: number, maxHeight: number, baseColor: string): string {
-  const intensity = Math.min(height / maxHeight, 1); // Normalise entre 0 et 1
+  const intensity = Math.min(height / maxHeight, 1);
   
-  // Récupérer la couleur néobrutaliste pour ce niveau
   const selectedColor = getNeoBrutalistColorByName(baseColor);
   
-  // Créer un dégradé du vif vers le très clair/blanc
-  // Obstacles bas = couleur vive pure
-  // Obstacles hauts = couleur très claire (presque blanche mais teintée)
-  
-  if (intensity < 0.3) {
-    // Obstacles bas : couleur pure et vive
+  // Dégradé dramatique avec variations extrêmes de saturation et luminosité
+  if (intensity < 0.2) {
+    // Obstacles très bas : couleur ultra-saturée et sombre
+    const r = Math.floor(selectedColor.r * 0.4);
+    const g = Math.floor(selectedColor.g * 0.4); 
+    const b = Math.floor(selectedColor.b * 0.4);
+    return `rgb(${r}, ${g}, ${b})`;
+  } else if (intensity < 0.4) {
+    // Obstacles bas : couleur pure et vive (référence)
     return `rgb(${selectedColor.r}, ${selectedColor.g}, ${selectedColor.b})`;
-  } else if (intensity < 0.7) {
-    // Obstacles moyens : transition vers plus de luminosité
-    const brightnessBoost = 0.3 + (intensity - 0.3) * 1.2; // De 0.3 à 0.78
-    const r = Math.min(255, Math.floor(selectedColor.r * (0.8 + brightnessBoost * 0.4)));
-    const g = Math.min(255, Math.floor(selectedColor.g * (0.8 + brightnessBoost * 0.4)));
-    const b = Math.min(255, Math.floor(selectedColor.b * (0.8 + brightnessBoost * 0.4)));
+  } else if (intensity < 0.6) {
+    // Obstacles moyens : saturation boost avec éclat
+    const saturationBoost = 1.3;
+    const r = Math.min(255, Math.floor(selectedColor.r * saturationBoost));
+    const g = Math.min(255, Math.floor(selectedColor.g * saturationBoost));
+    const b = Math.min(255, Math.floor(selectedColor.b * saturationBoost));
+    return `rgb(${r}, ${g}, ${b})`;
+  } else if (intensity < 0.8) {
+    // Obstacles hauts : mélange modéré avec blanc pour pastels
+    const whiteMix = (intensity - 0.6) * 1.25; // 0 à 0.25
+    const r = Math.min(255, Math.floor(selectedColor.r + (255 - selectedColor.r) * whiteMix));
+    const g = Math.min(255, Math.floor(selectedColor.g + (255 - selectedColor.g) * whiteMix));
+    const b = Math.min(255, Math.floor(selectedColor.b + (255 - selectedColor.b) * whiteMix));
     return `rgb(${r}, ${g}, ${b})`;
   } else {
-    // Obstacles hauts : mélange vers le blanc en gardant la teinte
-    const whiteMix = (intensity - 0.7) * 0.8; // De 0 à 0.24
+    // Obstacles très hauts : couleur claire mais pas blanc pur
+    const whiteMix = 0.35; // Maximum 35% de mélange avec le blanc
     const r = Math.min(255, Math.floor(selectedColor.r + (255 - selectedColor.r) * whiteMix));
     const g = Math.min(255, Math.floor(selectedColor.g + (255 - selectedColor.g) * whiteMix));
     const b = Math.min(255, Math.floor(selectedColor.b + (255 - selectedColor.b) * whiteMix));

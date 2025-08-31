@@ -113,6 +113,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('click', handleClick);
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState, playerRotation]);
 
   useFrame((state, delta) => {
