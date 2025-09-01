@@ -9,7 +9,7 @@
   height: 100%;
   pointer-events: none;
   font-family: 'Space Grotesk', monospace;
-  z-index: 100;
+  z-index: 10;
 }
 
 /* Top Stats Panel - Smaller and repositioned */

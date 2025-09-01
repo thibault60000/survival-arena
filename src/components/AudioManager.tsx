@@ -263,7 +263,6 @@ export const playDebrisSound = () => {
 };
 
 export const playTileBuildSound = () => {
-  console.log('🔊 Playing tile build sound');
   safePlaySound((audioContext) => {
     const duration = 0.15;
     const sampleRate = audioContext.sampleRate;
@@ -289,7 +288,6 @@ export const playTileBuildSound = () => {
 };
 
 export const playObstacleBuildSound = () => {
-  console.log('🔊 Playing obstacle build sound');
   safePlaySound((audioContext) => {
     const duration = 0.25;
     const sampleRate = audioContext.sampleRate;

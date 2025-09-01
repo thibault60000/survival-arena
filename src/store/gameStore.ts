@@ -3,6 +3,8 @@ import { Vector3 } from 'three';
 import { NavMeshService } from '../utils/navmeshServiceSimple';
 import { playTileBuildSound, playObstacleBuildSound, playPlayerDamageSound, playGameOverSound, playTeleportSound } from '../components/AudioManager';
 
+export type WeaponType = 'pistol' | 'shotgun';
+
 export interface Enemy {
   id: string;
   position: Vector3;
@@ -47,6 +49,9 @@ export interface GameState {
   playerHealth: number;
   playerMaxHealth: number;
   playerPosition: Vector3;
+  currentWeapon: WeaponType;
+  availableWeapons: WeaponType[];
+  showWeaponSelection: boolean;
   enemies: Enemy[];
   projectiles: Projectile[];
   debris: Debris[];
@@ -111,6 +116,11 @@ export interface GameState {
   // Teleport methods
   startTeleport: () => void;
   completeTeleport: () => void;
+  
+  // Weapon methods
+  setCurrentWeapon: (weapon: WeaponType) => void;
+  unlockWeapon: (weapon: WeaponType) => void;
+  setShowWeaponSelection: (show: boolean) => void;
 }
 
 const useGameStore = create<GameState>((set, get) => ({
@@ -118,6 +128,9 @@ const useGameStore = create<GameState>((set, get) => ({
   playerHealth: 100,
   playerMaxHealth: 100,
   playerPosition: new Vector3(0, 0, 0),
+  currentWeapon: 'pistol',
+  availableWeapons: ['pistol'],
+  showWeaponSelection: false,
   enemies: [],
   projectiles: [],
   debris: [],
@@ -169,10 +182,27 @@ const useGameStore = create<GameState>((set, get) => ({
     enemies: [...state.enemies, enemy]
   })),
   
-  removeEnemy: (id) => set((state) => ({
-    enemies: state.enemies.filter(e => e.id !== id),
-    score: state.score + 10
-  })),
+  removeEnemy: (id) => set((state) => {
+    const newScore = state.score + 10;
+    
+    // Débloquer le fusil à pompe et déclencher la sélection d'arme à 50 points
+    if (newScore >= 50 && state.score < 50) {
+      return {
+        enemies: state.enemies.filter(e => e.id !== id),
+        score: newScore,
+        availableWeapons: state.availableWeapons.includes('shotgun' as WeaponType) 
+          ? state.availableWeapons 
+          : [...state.availableWeapons, 'shotgun' as WeaponType],
+        showWeaponSelection: true,
+        isPaused: true
+      };
+    }
+    
+    return {
+      enemies: state.enemies.filter(e => e.id !== id),
+      score: newScore
+    };
+  }),
   
   damageEnemy: (id, damage) => set((state) => {
     const enemies = state.enemies.map(enemy => {
@@ -185,10 +215,24 @@ const useGameStore = create<GameState>((set, get) => ({
     
     const deadEnemies = enemies.filter(e => e.health <= 0);
     const aliveEnemies = enemies.filter(e => e.health > 0);
+    const newScore = state.score + deadEnemies.length * 10;
+    
+    // Débloquer le fusil à pompe et déclencher la sélection d'arme à 50 points
+    if (newScore >= 50 && state.score < 50) {
+      return {
+        enemies: aliveEnemies,
+        score: newScore,
+        availableWeapons: state.availableWeapons.includes('shotgun' as WeaponType) 
+          ? state.availableWeapons 
+          : [...state.availableWeapons, 'shotgun' as WeaponType],
+        showWeaponSelection: true,
+        isPaused: true
+      };
+    }
     
     return {
       enemies: aliveEnemies,
-      score: state.score + deadEnemies.length * 10
+      score: newScore
     };
   }),
   
@@ -323,6 +367,9 @@ const useGameStore = create<GameState>((set, get) => ({
       playerHealth: 100,
       playerMaxHealth: 100,
       playerPosition: new Vector3(0, 0, 0),
+      currentWeapon: 'pistol',
+      availableWeapons: ['pistol'],
+      showWeaponSelection: false,
       enemies: [],
       projectiles: [],
       debris: [],
@@ -361,16 +408,13 @@ const useGameStore = create<GameState>((set, get) => ({
       const success = await navMeshService.generateNavMesh(state.grid, state.obstacles);
       
       if (success) {
-        console.log('🗺️ NavMesh initialized successfully');
         set({ navMeshService });
         
         // Force re-enable NavMesh for all existing enemies
         // This helps when NavMesh is initialized after enemies are created
         setTimeout(() => {
-          console.log('🤖 Re-enabling NavMesh for existing enemies');
         }, 100);
       } else {
-        console.warn('⚠️ Failed to initialize NavMesh');
       }
     }
   },
@@ -396,11 +440,9 @@ const useGameStore = create<GameState>((set, get) => ({
   
   startLevelAnimation: () => {
     const { grid, obstacles } = get();
-    console.log('🎯 Animation start:', { gridRows: grid.length, gridCols: grid[0]?.length, obstacles: obstacles.length });
     
     // Quick fallback pour le débogage - montrer tout de suite
     if (grid.length === 0) {
-      console.log('❌ Grid is empty, retrying...');
       setTimeout(() => get().startLevelAnimation(), 100);
       return;
     }
@@ -444,7 +486,6 @@ const useGameStore = create<GameState>((set, get) => ({
             tileIndex++;
           }
           
-          console.log(`🟦 Added ${tilesToAdd} tiles (${tileIndex}/${totalTiles})`);
           set({ visibleTiles: newTiles });
           
           // Play sound for tile construction (only once per batch)
@@ -455,7 +496,6 @@ const useGameStore = create<GameState>((set, get) => ({
         }
         
         if (tileIndex >= totalTiles) {
-          console.log('✅ All tiles visible, starting obstacles animation');
           set({ levelLoadingState: 'obstacles-appearing' });
         }
       }
@@ -475,13 +515,11 @@ const useGameStore = create<GameState>((set, get) => ({
           // Play sound for obstacle construction
           playObstacleBuildSound();
           
-          console.log(`🟫 Growing obstacle ${obstacleIndex + 1}/${obstacles.length}`);
           obstacleIndex++;
           lastObstacleTime = currentTime;
         }
         
         if (obstacleIndex >= obstacles.length) {
-          console.log('✅ All obstacles grown, level complete');
           set({ 
             levelLoadingState: 'complete',
             showUI: true
@@ -509,7 +547,18 @@ const useGameStore = create<GameState>((set, get) => ({
   completeTeleport: () => set({ 
     isTeleporting: false, 
     teleportFromPosition: null 
-  })
+  }),
+  
+  // Weapon methods
+  setCurrentWeapon: (weapon) => set({ currentWeapon: weapon }),
+  
+  unlockWeapon: (weapon) => set((state) => ({
+    availableWeapons: state.availableWeapons.includes(weapon) 
+      ? state.availableWeapons 
+      : [...state.availableWeapons, weapon]
+  })),
+  
+  setShowWeaponSelection: (show) => set({ showWeaponSelection: show })
 }));
 
 // Helper function to find a safe spawn position (no obstacles)

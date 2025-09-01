@@ -13,6 +13,8 @@ import { Projectile } from './Projectile';
 import { DebrisManager } from './DebrisManager';
 import { NavMeshLevaDebug } from './NavMeshLevaDebug';
 import { TeleportEffect } from './TeleportEffect';
+import { WeaponSelectionUI } from './WeaponSelectionUI';
+import { WeaponHUD } from './WeaponHUD';
 import { getLevelConfig } from '../utils/levelConfig';
 
 export function Game() {
@@ -32,7 +34,8 @@ export function Game() {
     debugMode,
     isTeleporting,
     teleportFromPosition,
-    playerPosition
+    playerPosition,
+    showWeaponSelection
   } = useGameStore();
 
   useEffect(() => {
@@ -43,7 +46,6 @@ export function Game() {
   // Initialisation du NavMesh une fois le terrain généré
   useEffect(() => {
     if (grid.length > 0 && obstacles.length >= 0 && levelLoadingState === 'complete' && !navMeshService) {
-      console.log('🎯 Initializing NavMesh...');
       initializeNavMesh();
     }
   }, [grid, obstacles, levelLoadingState, navMeshService, initializeNavMesh]);
@@ -61,9 +63,18 @@ export function Game() {
 
   return (
     <div style={{ width: '100vw', height: '100vh', backgroundColor: '#000' }}>
+      {/* Interface de sélection d'arme - RENDUE EN PREMIER pour passer au-dessus de tout */}
+      <WeaponSelectionUI />
+      
       <Leva hidden={!debugMode} />
       
-      <Canvas shadows>
+      <Canvas 
+        shadows
+        style={{ 
+          pointerEvents: showWeaponSelection ? 'none' : 'auto',
+          position: 'relative'
+        }}
+      >
         <SmoothCamera target={playerRef} />
         
         <ambientLight intensity={0.6} />
@@ -109,8 +120,12 @@ export function Game() {
           />
         )}
         
+        
         <UI />
       </Canvas>
+      
+      {/* HUD des armes - en dehors du Canvas */}
+      {!isGameOver && <WeaponHUD />}
       
       {/* Écran de game over */}
       {isGameOver && <GameOverScreen />}

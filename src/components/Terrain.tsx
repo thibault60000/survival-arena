@@ -85,7 +85,6 @@ export function Terrain() {
     
     // Lance l'animation des tiles après génération du terrain
     setTimeout(() => {
-      console.log('🎬 Starting tile animation...', { gridSize: terrain.grid.length, obstacleCount: terrain.obstacles.length });
       startLevelAnimation();
     }, 200);
   }, [currentLevel, levelConfig, setGrid, setObstacles, startLevelAnimation]);

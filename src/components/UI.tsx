@@ -16,7 +16,8 @@ export function UI() {
     enemies,
     setPaused,
     showUI,
-    levelLoadingState
+    levelLoadingState,
+    showWeaponSelection
   } = useGameStore();
 
   const [showWaveAnnouncement, setShowWaveAnnouncement] = useState(false);
@@ -28,14 +29,17 @@ export function UI() {
   // Affiche l'UI quand les obstacles commencent à apparaître
   const shouldShowUI = showUI && (levelLoadingState === 'obstacles-appearing' || levelLoadingState === 'complete');
   
+  // Réduire l'opacité quand le menu de sélection d'arme est visible
+  const uiOpacity = showWeaponSelection ? 0.3 : 1;
+  
   const statsAnimation = useSpring({
-    opacity: shouldShowUI ? 1 : 0,
+    opacity: shouldShowUI && !showWeaponSelection ? 1 : shouldShowUI && showWeaponSelection ? 0.3 : 0,
     transform: shouldShowUI ? 'translateY(0px)' : 'translateY(-20px)',
     config: { tension: 120, friction: 30 }
   });
 
   const controlsAnimation = useSpring({
-    opacity: shouldShowUI ? 1 : 0,
+    opacity: shouldShowUI && !showWeaponSelection ? 1 : shouldShowUI && showWeaponSelection ? 0.3 : 0,
     transform: shouldShowUI ? 'translateX(0px)' : 'translateX(20px)',
     config: { tension: 120, friction: 30, delay: 300 }
   });
@@ -53,7 +57,12 @@ export function UI() {
     return (
       <>
         <Html fullscreen>
-          <div className="game-hud">
+          <div className="game-hud" style={{ 
+            opacity: uiOpacity,
+            pointerEvents: showWeaponSelection ? 'none' : 'auto',
+            filter: showWeaponSelection ? 'blur(3px)' : 'none',
+            transition: 'all 0.3s ease'
+          }}>
             {/* Panneau des stats */}
             <animated.div className="stats-panel" style={statsAnimation}>
               <div className="stats-grid">
@@ -140,8 +149,8 @@ export function UI() {
             </animated.div>
           )}
 
-            {/* Menu pause */}
-            {isPaused && (
+            {/* Menu pause - caché pendant la sélection d'arme */}
+            {isPaused && !showWeaponSelection && (
               <>
                 {/* Overlay sombre pour la pause */}
                 <div 
@@ -177,8 +186,8 @@ export function UI() {
               </>
             )}
 
-            {/* Annonce de vague */}
-            {showWaveAnnouncement && (
+            {/* Annonce de vague - cachée pendant la sélection d'arme */}
+            {showWaveAnnouncement && !showWeaponSelection && (
               <div className="wave-announcement">
                 <h2 className="wave-text">
                   WAVE <span className="wave-number">{currentWave + 1}</span>

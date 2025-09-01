@@ -1,11 +1,13 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { Capsule, Box, Line, Html } from '@react-three/drei';
+import { Capsule, Line } from '@react-three/drei';
 import { Vector3, Mesh, Raycaster, Vector2 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import useGameStore from '../store/gameStore';
 import { RigidBody, RapierRigidBody } from '@react-three/rapier';
 import { playShootSound } from './AudioManager';
+import { Weapon } from './Weapon';
+import { HealthBar } from './HealthBar';
 
 const PLAYER_SPEED = 5;
 const PLAYER_RADIUS = 0.3;
@@ -22,11 +24,13 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     setPlayerPosition,
     playerHealth,
     playerMaxHealth,
+    currentWeapon,
     grid, 
     addProjectile,
     isGameOver,
     isPaused,
-    levelLoadingState
+    levelLoadingState,
+    showWeaponSelection
   } = useGameStore();
   
   const [keys, setKeys] = useState({
@@ -80,20 +84,42 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     const handleClick = () => {
       if (isGameOver || isPaused || !rigidBodyRef.current) return;
       
-      const projectileId = `projectile-${Date.now()}-${Math.random()}`;
-      const velocity = aimDirection.clone().multiplyScalar(20);
-      
-      // Position cohérente du projectile depuis le corps physique
       const currentTranslation = rigidBodyRef.current.translation();
       const currentPos = new Vector3(currentTranslation.x, currentTranslation.y, currentTranslation.z);
       const projectileStartPos = getMuzzleWorldPosition(currentPos, playerRotation);
       
-      addProjectile({
-        id: projectileId,
-        position: projectileStartPos,
-        velocity,
-        damage: 10
-      });
+      if (currentWeapon === 'pistol') {
+        // Tir simple du pistolet
+        const projectileId = `projectile-${Date.now()}-${Math.random()}`;
+        const velocity = aimDirection.clone().multiplyScalar(20);
+        
+        addProjectile({
+          id: projectileId,
+          position: projectileStartPos,
+          velocity,
+          damage: 10
+        });
+      } else if (currentWeapon === 'shotgun') {
+        // Tir multiple du fusil à pompe : 3 projectiles
+        const angles = [0, 5 * Math.PI / 180, -5 * Math.PI / 180]; // 0°, +5°, -5°
+        
+        angles.forEach((angleOffset, index) => {
+          const projectileId = `projectile-${Date.now()}-${Math.random()}-${index}`;
+          
+          // Rotation de la direction de visée selon l'angle
+          const rotatedDirection = aimDirection.clone();
+          rotatedDirection.applyAxisAngle(new Vector3(0, 1, 0), angleOffset);
+          
+          const velocity = rotatedDirection.multiplyScalar(20);
+          
+          addProjectile({
+            id: projectileId,
+            position: projectileStartPos.clone(),
+            velocity,
+            damage: 8 // Légèrement moins de dégâts par balle pour équilibrer
+          });
+        });
+      }
       
       // Déclenchement du flash et du son
       setMuzzleFlash(true);
@@ -114,7 +140,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       window.removeEventListener('click', handleClick);
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [keys, aimDirection, playerPosition, addProjectile, isGameOver, isPaused, levelLoadingState, playerRotation]);
+  }, [keys, aimDirection, playerPosition, currentWeapon, addProjectile, isGameOver, isPaused, levelLoadingState, playerRotation]);
 
   useFrame((state, delta) => {
     if (isGameOver || isPaused || !rigidBodyRef.current) return;
@@ -192,7 +218,6 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
     }
   });
 
-  const healthPercentage = (playerHealth / playerMaxHealth) * 100;
 
   return (
     <>
@@ -205,7 +230,9 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
         angularDamping={5}
         enabledRotations={[false, false, false]}
       >
-        <Box args={[0.6, PLAYER_HEIGHT, 0.4]} position={[0, PLAYER_HEIGHT / 2, 0]} visible={false} />
+        <mesh position={[0, PLAYER_HEIGHT / 2, 0]} visible={false}>
+          <boxGeometry args={[0.6, PLAYER_HEIGHT, 0.4]} />
+        </mesh>
         <animated.group 
           scale={spawnAnimation.scale}
           position-y={spawnAnimation.positionY}
@@ -219,122 +246,21 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
             <animated.meshStandardMaterial color="#ffff00" transparent opacity={spawnAnimation.opacity} />
           </Capsule>
           
-          {/* Arme positionnée à droite du joueur */}
-          <group position={[0.4, PLAYER_HEIGHT / 2, 0.1]}>
-            <Box
-              args={[0.08, 0.25, 0.12]}
-              position={[0, -0.05, -0.15]}
-            >
-              <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
-            </Box>
-            
-            <Box
-              args={[0.12, 0.15, 0.4]}
-              position={[0, 0.02, 0]}
-            >
-              <animated.meshStandardMaterial color="#444444" transparent opacity={spawnAnimation.opacity} />
-            </Box>
-            
-            <Box
-              args={[0.06, 0.06, 0.5]}
-              position={[0, 0.05, 0.25]}
-            >
-              <animated.meshStandardMaterial color="#555555" transparent opacity={spawnAnimation.opacity} />
-            </Box>
-            
-            <Box
-              args={[0.08, 0.12, 0.2]}
-              position={[0, 0, -0.35]}
-            >
-              <animated.meshStandardMaterial color="#333333" transparent opacity={spawnAnimation.opacity} />
-            </Box>
-            
-            {/* Effet de flash au tir */}
-            {muzzleFlash && (
-              <group position={[0, 0.05, 0.5]}>
-                <mesh>
-                  <coneGeometry args={[0.15, 0.3, 8]} />
-                  <meshStandardMaterial 
-                    color="#ffaa00" 
-                    transparent 
-                    opacity={0.8}
-                    emissive="#ff6600"
-                  />
-                </mesh>
-                <mesh>
-                  <coneGeometry args={[0.1, 0.2, 6]} />
-                  <meshStandardMaterial 
-                    color="#ffffff" 
-                    transparent 
-                    opacity={0.9}
-                    emissive="#ffff00"
-                  />
-                </mesh>
-              </group>
-            )}
+          {/* Composant arme */}
+          <group position={[0, PLAYER_HEIGHT / 2, 0]}>
+            <Weapon
+              type={currentWeapon}
+              opacity={spawnAnimation.opacity}
+              muzzleFlash={muzzleFlash}
+            />
           </group>
 
-          {/* Barre de vie au-dessus du joueur */}
-          {!isGameOver && (
-            <Html
-              position={[0, 1.8, 0]}
-              center
-              distanceFactor={10}
-              style={{
-                pointerEvents: 'none',
-                userSelect: 'none'
-              }}
-            >
-            <div
-              style={{
-                width: '80px',
-                padding: '2px',
-                background: '#0a0a0a',
-                border: '2px solid #0a0a0a'
-              }}
-            >
-              <div
-                style={{
-                  height: '8px',
-                  background: '#333',
-                  position: 'relative',
-                  overflow: 'hidden'
-                }}
-              >
-                <div
-                  style={{
-                    width: `${healthPercentage}%`,
-                    height: '100%',
-                    background: healthPercentage > 50 ? '#00ff88' : 
-                               healthPercentage > 25 ? '#ffff00' : '#ff0066',
-                    transition: 'width 0.3s',
-                    position: 'relative'
-                  }}
-                >
-                  <div
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      background: 'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(0,0,0,0.1) 4px, rgba(0,0,0,0.1) 8px)'
-                    }}
-                  />
-                </div>
-              </div>
-              <div
-                style={{
-                  fontSize: '10px',
-                  color: '#ffffff',
-                  textAlign: 'center',
-                  fontWeight: 'bold',
-                  marginTop: '2px',
-                  fontFamily: 'Space Grotesk, monospace',
-                  textShadow: '1px 1px 0 rgba(0,0,0,0.5)'
-                }}
-              >
-                {Math.floor(playerHealth)}/{playerMaxHealth}
-              </div>
-            </div>
-            </Html>
+          {/* Barre de vie au-dessus du joueur - masquée pendant sélection d'armes */}
+          {!isGameOver && !showWeaponSelection && (
+            <HealthBar
+              health={playerHealth}
+              maxHealth={playerMaxHealth}
+            />
           )}
         </animated.group>
       </RigidBody>

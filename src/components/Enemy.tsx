@@ -73,7 +73,6 @@ export function Enemy({ enemy }: EnemyProps) {
   useEffect(() => {
     if (useNavMesh && navMeshService && navMeshService.isReady()) {
       ai.enableNavMesh(navMeshService, enemy.position);
-      console.log(`🤖 NavMesh enabled for enemy ${enemy.id}`);
     } else {
       ai.disableNavMesh();
     }
@@ -87,7 +86,7 @@ export function Enemy({ enemy }: EnemyProps) {
     if (enemy.health <= 0) {
       removeEnemy(enemy.id);
     }
-  }, [enemy.health, enemy.id, removeEnemy]);
+  }, [enemy.health, enemy.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Flash effect quand l'ennemi reçoit des dégâts
   useEffect(() => {

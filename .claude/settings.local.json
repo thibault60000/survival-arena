@@ -14,7 +14,11 @@
       "Bash(del srcutilsnavmeshService.ts)",
       "Bash(del \"C:\\Users\\thiba\\survival-arena\\src\\utils\\pathfinding.ts\")",
       "Bash(npm run lint)",
-      "Bash(npm run:*)"
+      "Bash(npm run:*)",
+      "Bash(dir:*)",
+      "Read(C:\\Users\\thiba\\OneDrive\\Bureau/**)",
+      "Read(C:\\Users\\thiba\\OneDrive\\Bureau/**)",
+      "Bash(del \"C:\\Users\\thiba\\survival-arena\\src\\components\\WeaponPreview3D.tsx\")"
     ],
     "deny": [],
     "ask": []
