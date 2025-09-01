@@ -208,10 +208,35 @@ const safePlaySound = (createBuffer: (audioContext: AudioContext) => AudioBuffer
   }
 };
 
-// Fonctions d'effets sonores
-export const playShootSound = () => {
+// Configuration des sons par type d'arme - facilement extensible pour nouvelles armes
+const weaponAudioConfig = {
+  pistol: {
+    duration: 0.25,
+    frequency: { start: 1000, end: 300 },
+    volume: 0.5,
+    characteristics: 'sharp_laser',
+    decay: 10,
+    description: 'Son aigu et précis'
+  },
+  shotgun: {
+    duration: 0.7,
+    frequency: { start: 350, end: 40 },
+    volume: 0.9,
+    characteristics: 'deep_boom',
+    decay: 3,
+    description: 'Son grave et puissant avec réverbération'
+  }
+  // Facile d'ajouter de nouvelles armes :
+  // machinegun: { duration: 0.15, frequency: { start: 600, end: 150 }, volume: 0.6, characteristics: 'rapid_burst', decay: 12 }
+  // sniper: { duration: 0.8, frequency: { start: 1200, end: 100 }, volume: 1.0, characteristics: 'thunder_crack', decay: 2 }
+};
+
+// Fonction générique pour jouer le son d'une arme
+export const playWeaponSound = (weaponType: 'pistol' | 'shotgun' = 'pistol') => {
+  const config = weaponAudioConfig[weaponType];
+  
   safePlaySound((audioContext) => {
-    const duration = 0.3;
+    const duration = config.duration;
     const sampleRate = audioContext.sampleRate;
     const length = duration * sampleRate;
     const buffer = audioContext.createBuffer(1, length, sampleRate);
@@ -219,19 +244,53 @@ export const playShootSound = () => {
     
     for (let i = 0; i < length; i++) {
       const time = i / sampleRate;
-      const decay = Math.exp(-time * 8);
+      const decay = Math.exp(-time * config.decay);
       
-      // Son laser avec balayage de fréquence descendant
-      const frequency = 800 - time * 600;
-      const sample = Math.sin(time * frequency * 2 * Math.PI) * decay * 0.3;
-      
-      const noise = (Math.random() - 0.5) * 0.1 * decay;
-      
-      channelData[i] = sample + noise;
+      if (config.characteristics === 'sharp_laser') {
+        // Son aigu et précis du pistolet
+        const frequency = config.frequency.start - time * (config.frequency.start - config.frequency.end);
+        const sample = Math.sin(time * frequency * 2 * Math.PI) * decay * 0.4;
+        const noise = (Math.random() - 0.5) * 0.1 * decay;
+        
+        channelData[i] = (sample + noise) * config.volume;
+        
+      } else if (config.characteristics === 'deep_boom') {
+        // Son grave et puissant du fusil à pompe
+        const frequency = config.frequency.start - time * (config.frequency.start - config.frequency.end);
+        
+        // Composante principale grave
+        const mainWave = Math.sin(time * frequency * 2 * Math.PI) * decay * 0.6;
+        
+        // Harmonique pour la richesse sonore
+        const harmonic = Math.sin(time * (frequency * 2.5) * 2 * Math.PI) * decay * 0.3;
+        
+        // Explosion initiale
+        const explosion = Math.exp(-time * 25) * (Math.random() - 0.5) * 0.8;
+        
+        // Basse profonde pour l'impact
+        const bass = Math.sin(time * (frequency * 0.5) * 2 * Math.PI) * decay * 0.7;
+        
+        // Réverbération métallique
+        const metallic = Math.sin(time * (frequency * 3.2) * 2 * Math.PI) * decay * 0.2 * Math.sin(time * 60);
+        
+        let sample = mainWave + harmonic + explosion + bass + metallic;
+        
+        // Saturation douce pour l'agressivité
+        if (Math.abs(sample) > 0.8) {
+          sample = sample > 0 ? 0.8 + (sample - 0.8) * 0.4 : -0.8 + (sample + 0.8) * 0.4;
+        }
+        
+        channelData[i] = sample * config.volume;
+      }
     }
     
     return buffer;
-  }, 0.5);
+  }, config.volume, `weapon_${weaponType}`);
+};
+
+// Fonction legacy pour compatibilité
+export const playShootSound = () => {
+  playWeaponSound('pistol');
 };
 
 export const playDebrisSound = () => {

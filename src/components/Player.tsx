@@ -5,7 +5,7 @@ import { Vector3, Mesh, Raycaster, Vector2 } from 'three';
 import { useSpring, animated } from '@react-spring/three';
 import useGameStore from '../store/gameStore';
 import { RigidBody, RapierRigidBody } from '@react-three/rapier';
-import { playShootSound } from './AudioManager';
+import { playWeaponSound } from './AudioManager';
 import { Weapon } from './Weapon';
 import { HealthBar } from './HealthBar';
 
@@ -125,7 +125,7 @@ export function Player({ playerRef }: { playerRef?: React.RefObject<RapierRigidB
       setMuzzleFlash(true);
       setTimeout(() => setMuzzleFlash(false), 100);
       
-      playShootSound();
+      playWeaponSound(currentWeapon);
     };
 
     window.addEventListener('keydown', handleKeyDown);
